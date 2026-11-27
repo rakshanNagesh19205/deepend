@@ -316,6 +316,18 @@ def _normalize_project(p: dict) -> dict:
     p.setdefault("concepts", [])
     return p
 
+def source_note(course: dict) -> str:
+    """The "Source:" line of the plan prompts. Pages from free sites are reference text, not a teacher's order."""
+    if course.get("source") != "pages":
+        return course.get("source", "")
+    names = [s["title"] for s in course.get("sources") or [] if s.get("lessons")]
+    many = f"{len(names)} free sources ({', '.join(names[:5])})" if len(names) > 1 else "free public pages"
+    return (f"{many}. These pages are reference text, not a recorded course, so their order is not a teaching "
+            "order. Order the projects by what the learner builds, from the simplest to the hardest. One "
+            "project can use lessons from more than one source. Prefer the teaching pages (tutorials, guides, "
+            "concepts) over reference pages. Explain each new term in plain words the first time.")
+
+
 def plan(root: Path, slug: str, force: bool = False) -> dict:
     path = course_dir(root, slug) / "projects.json"
     if path.exists() and not force:
@@ -336,7 +348,7 @@ def plan(root: Path, slug: str, force: bool = False) -> dict:
         builds = (d.get("builds") or "")[:200].replace("\n", " ")
         lines.append(f"- {lec['id']} [{ch['title'][:40]}] {lec['title']} ({mins}m) :: {builds or '-'} :: {concepts or '-'}")
     known = known_concepts(root)
-    raw = backend.complete(prompts.PLAN.format(course_title=course["title"], source=course["source"],
+    raw = backend.complete(prompts.PLAN.format(course_title=course["title"], source=source_note(course),
                                                learner=load_learner(root) or "(empty)",
                                                known=", ".join(known) or "(none yet)",
                                                outline="\n".join(lines)), tier="smart")

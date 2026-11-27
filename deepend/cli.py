@@ -271,7 +271,10 @@ def _hint(src: str) -> str:
         m = re.search(pat, src)
         if m:
             return m.group(1)
-    return Path(src).stem if not src.startswith("http") else "course"
+    if src.startswith("http"):
+        parts = [x for x in src.split("://", 1)[-1].split("/") if x and not x.startswith(("#", "?"))]
+        return (parts[-1] if len(parts) > 1 else parts[0].split(".")[-2] if parts and "." in parts[0] else "course")
+    return Path(src).stem
 
 
 def _settle(root: Path, slug: str, new: bool) -> Path:
@@ -294,6 +297,8 @@ def _ingest(args, root: Path) -> str:
         pass
     elif kind == "youtube":
         course = ing_youtube.ingest(src, lang=args.lang, split_chapters=args.split_chapters, title=args.title)
+    elif kind in ("pages", "topic"):
+        course = _read_pages(args, src, kind)
     else:
         course = ing_local.ingest(src, title=args.title)
     if args.title:
@@ -302,11 +307,69 @@ def _ingest(args, root: Path) -> str:
     s = stats(course)
     print(f"Ingested '{course['title']}' as {slug}: {s['lectures']} lectures in {s['chapters']} chapters, "
           f"{s['lectures_with_text']} with text, {s['words']:,} words ({s['auto_captioned']} auto-captioned).")
-    for line in _access_lines(course):
+    for line in _access_lines(course) + _source_lines(course):
         print(line)
     if s["lectures_with_text"] == 0:
         print("Warning: no lecture has text. Check the caption language (--lang) or the export.")
     return slug
+
+
+def _read_pages(args, src: str, kind: str) -> dict:
+    """Free public pages, one or more sources (topic mode: the picked sources)."""
+    from .ingest import pages as ing_pages
+    labels: dict = {}
+    if kind == "topic":
+        from . import topic as tp
+        urls, labels = tp.picked(src, args.pick or "")
+        title = args.title or f"{src.strip().title()} (free sources)"
+    else:
+        urls, title = [src] + list(getattr(args, "also", None) or []), args.title
+    video = lambda u: ing_youtube.ingest(u, lang=args.lang, split_chapters=args.split_chapters)  # noqa: E731
+    course = ing_pages.ingest(urls, title=title, max_pages=int(getattr(args, "max_pages", 0) or ing_pages.MAX_PAGES),
+                              prefix=getattr(args, "link_prefix", None), video=video, labels=labels)
+    if kind == "topic":
+        course["topic"] = src
+    return course
+
+
+def _source_lines(course: dict) -> list[str]:
+    out = []
+    for s in course.get("sources") or []:
+        if s["kind"] == "list":
+            out.append(f"List page (not a lesson): {s['url']}. Its links can be sources: "
+                       f"deepend topic \"<topic>\" finds and checks them.")
+        elif s["kind"] == "failed":
+            out.append(f"Could not read: {s['url']}")
+        else:
+            more = f" ({s['left_out']} more pages left out by the page limit)" if s.get("left_out") else ""
+            out.append(f"Source: {s['title']}: {s['lessons']} lessons{more}")
+    if course.get("reader"):
+        out.append(course["reader"])
+    return out
+
+
+def cmd_topic(args) -> None:
+    from . import topic as tp
+    if not args.pick:
+        for line in tp.report(tp.find(args.topic)):
+            print(line)
+        return
+    args.source, args.kind = args.topic, "topic"
+    cmd_add(args)
+
+
+def cmd_key(args) -> None:
+    from . import keys
+    if args.remove:
+        print("Removed the Firecrawl key." if keys.remove(args.service) else "No Firecrawl key was saved.")
+        return
+    if args.status:
+        where = keys.source(args.service)
+        print({"env": "Firecrawl key: set (from FIRECRAWL_API_KEY)", "file": "Firecrawl key: set",
+               "": "Firecrawl key: not set (deepend uses the free service with no key)"}[where])
+        return
+    from . import keypage
+    keypage.run(args.service, open_browser=not args.no_browser, timeout=args.timeout)
 
 
 def _imported(root: Path, slug: str) -> None:
@@ -336,6 +399,8 @@ def _access_lines(course: dict) -> list[str]:
     return out
 
 
+
+
 def _detect(src: str) -> str:
     if src.startswith(("http://", "https://")) and ("youtube.com" in src or "youtu.be" in src):
         return "youtube"
@@ -346,8 +411,9 @@ def _detect(src: str) -> str:
         host = src.split("://", 1)[-1].split("/", 1)[0].lower()
         if any(v in host for v in ("vimeo.com", "dailymotion.com", "twitch.tv")):
             return "youtube"  # video sites: yt-dlp
-        raise SystemExit(_sites.PUBLIC_HELP)
-    raise SystemExit(f"Cannot tell what '{src}' is. Use: deepend ingest udemy|youtube|folder ...")
+        return "pages"        # free public pages (docs, tutorials): Firecrawl, then MarkItDown
+    raise SystemExit(f"Cannot tell what '{src}' is. Give a link, a folder, or a .zip file "
+                     "(deepend ingest --help lists the kinds).")
 
 
 def cmd_ingest(args) -> None:
@@ -795,7 +861,7 @@ def main(argv=None) -> None:
     sub.add_parser = lambda *a, **k: _add(*a, parents=[common], **k)
 
     def src_args(p):
-        p.add_argument("source", help="Udemy course URL, Udemy export .json, YouTube URL, or folder/.zip")
+        p.add_argument("source", help="a link (YouTube, a docs page, a tutorial), a folder, or a .zip file")
         p.add_argument("--title")
         p.add_argument("--slug")
         p.add_argument("--lang", default="en", help="caption language (default en)")
@@ -849,11 +915,35 @@ def main(argv=None) -> None:
     p = sub.add_parser("add", help="ingest + prepare in one run (good for overnight)")
     src_args(p); prep_args(p)
     p.add_argument("--no-prepare", action="store_true", help="ingest only; /deepend:add then asks about pace")
+    p.add_argument("--link-prefix", help="web pages: only follow lesson links under this path")
+    p.add_argument("--also", action="append", help="web pages: one more source link (repeat for more)")
+    p.add_argument("--max-pages", type=int, help="web pages: the most pages to read (default 60)")
     p.set_defaults(fn=cmd_add)
+
+    p = sub.add_parser("topic", help="find free sources for a topic, then build a course from the ones you pick")
+    p.add_argument("topic", help='what to learn, for example "langchain"')
+    p.add_argument("--pick", help="the numbers of the sources to use, for example 1,3")
+    p.add_argument("--max-pages", type=int, help="the most pages to read (default 60)")
+    p.add_argument("--title")
+    p.add_argument("--slug")
+    p.add_argument("--lang", default="en")
+    p.add_argument("--split-chapters", default="auto", choices=["auto", "yes", "no"])
+    p.add_argument("--link-prefix", help=argparse.SUPPRESS)
+    p.add_argument("--no-prepare", action="store_true")
+    prep_args(p)
+    p.set_defaults(fn=cmd_topic)
+
+    p = sub.add_parser("key", help="save a key for a free service (Firecrawl) on this computer, in a local page")
+    p.add_argument("service", choices=["firecrawl"])
+    p.add_argument("--remove", action="store_true", help="delete the saved key")
+    p.add_argument("--status", action="store_true", help="say if a key is set (never prints the key)")
+    p.add_argument("--no-browser", action="store_true", help="print the page address, do not open it")
+    p.add_argument("--timeout", type=int, default=600, help="seconds to wait for the page (default 600)")
+    p.set_defaults(fn=cmd_key)
 
 
     p = sub.add_parser("ingest", help="ingest only")
-    p.add_argument("kind", choices=["youtube", "folder"] + (["udemy", "web"] if SITES else []))
+    p.add_argument("kind", choices=["youtube", "folder", "pages"] + (["udemy", "web"] if SITES else []))
     src_args(p)
     p.set_defaults(fn=cmd_ingest)
 

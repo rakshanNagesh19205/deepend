@@ -1,21 +1,24 @@
 # deepend
 
-**Less watching. Less reading. More learning by doing, with a companion at your side.**
+**Learn anything new by building. deepend takes free resources and teaches them in order, the way a paid course does.**
 
-> **Status: beta (0.12.0).** It works end to end on a Mac. It is not tested on Windows or Linux yet, and no real learner has finished a whole course with it yet. See [Known limits](#known-limits-beta).
+Free sources, free tools, and a tutor at your side in Claude Code.
 
-Most courses ask you to watch and read for hours before you build anything. deepend turns that around. You give it a course link, and it watches and reads the course for you. Then you start building on day one.
+> **Status: beta (0.13.0).** It works end to end on a Mac. It is not tested on Windows or Linux yet, and no real learner has finished a whole course with it yet. See [Known limits](#known-limits-beta).
+
+Free docs, tutorials, and videos are everywhere. But they come in no order, and most people watch and read for hours before they build anything. deepend turns that around. Say what you want to learn, or give it a link. deepend finds free sources, reads them for you, and plans short modules in a teaching order. Then you start building on day one.
 
 A companion in Claude Code stays with you the whole time. It gives a hint when you are stuck, checks your work, quizzes you, and remembers what you learned. You read or watch only the small part you need, at the moment you need it. The goal: when something breaks, you know how to fix it yourself.
 
 ## What it does for you
 
-- **Reads the course for you.** deepend gets the course captions and readings. It downloads no video. It also fixes mistakes in the captions.
-- **Plans the course as short modules, in the course order.** Each module is one short reading page and one small build. The small builds add up to the course projects. The plan aims at about half of the time that the course page lists.
-- **Gives you a reading page in place of the video.** A short, plain page for each module, with links to the exact moment in the course video. Select any text on the page to ask your tutor about it.
+- **Finds free sources for you.** Say what you want to learn, for example "langchain". deepend looks for the official docs, free tutorials, and free video series. It removes paid courses, and you pick the sources.
+- **Reads the sources for you.** deepend reads web pages, video captions, and your own files (PDFs, slides, ebooks). It downloads no video. Reading costs no Claude tokens.
+- **Plans the course as short modules, in a teaching order.** Each module is one short reading page and one small build. The small builds add up to the course projects. The plan aims at about half of the time that the course page lists.
+- **Gives you a reading page in place of the video.** A short, plain page for each module, with links to the exact source page or video moment. Select any text on the page to ask your tutor about it.
 - **Builds with you, one step at a time.** You read, you build, the tutor checks. You write the key part yourself. Help fades as you get stronger, and comes back when you struggle.
 - **Breaks things on purpose.** At the end of each milestone, the tutor breaks your build with the ideas you learned, and you find the fault. Then 3 quiz questions, and one question that makes you curious about the next part.
-- **Uses free tools only.** If a course uses a paid service, deepend finds a free path: a self-hosted version, a local model, or sample data. You pay nothing beyond the course and your Claude plan.
+- **Uses free tools only.** If a course uses a paid service, deepend finds a free path: a self-hosted version, a local model, or sample data. You pay nothing beyond your Claude plan.
 - **Remembers what you learned.** Notes on what you know well and what you missed, with short reviews after 1, 3, 7, and 21 days. With Notion, each finished lesson goes to Notion by itself.
 - **Ends with a portfolio.** The course capstone, plus one capstone of your own design without hints, pushed to a private GitHub repository.
 
@@ -44,7 +47,7 @@ Another way, if you know Claude Code plugins: type `/plugin install deepend --ma
 ## Start a course
 
 1. Open Claude Code in any folder.
-2. Type `/deepend:add` and paste the course link.
+2. Type `/deepend:add` and say what you want to learn, for example "langchain". Or paste a link: a YouTube playlist, free docs, or a tutorial.
 3. Answer a few short questions. deepend shows how much of your Claude plan the course needs and lets you pick a pace.
 
 deepend makes a folder for the course in `~/deepend`. Everything for that course stays in its folder. You never make or move into folders yourself.
@@ -102,14 +105,15 @@ You can talk to the tutor in plain words. You do not need to remember commands.
 
 Each phrase also has a command, such as `/deepend:stuck` or `/deepend:quiz`. Type `/deepend:help` to see them all.
 
-## Which courses work
+## What deepend can learn from
 
-| Where | What deepend reads |
+| Source | What deepend reads |
 |---|---|
+| A topic, for example "langchain" | deepend finds free sources (docs, tutorials, video series), and you pick. |
+| Free web pages | A docs section or a tutorial, and the lesson pages that it links to, up to 60 pages. |
 | YouTube | One video or a playlist, from its captions. A long video with chapters becomes one lesson for each chapter. |
-| Your own files | A folder or a ZIP of caption or transcript files: `.vtt`, `.srt`, `.txt`, or `.md`. Numbers at the start of the names set the order. |
-| Other course sites | Save the transcripts or caption files into one folder (for example the text under "Show transcript", or files that the site lets you download). Then give deepend that folder. |
-deepend never gets around a paywall. It reads only what you can open yourself. Quizzes and labs stay on the course site.
+| Your own files | A folder or a ZIP: captions, transcripts, Markdown, PDFs, slides (`.pptx`), Word files, or ebooks (`.epub`). |
+deepend never gets around a paywall or a sign-in. It reads only what you can open yourself.
 
 ## How much of your Claude plan it uses
 
@@ -121,13 +125,17 @@ Reading a course uses part of your Claude plan. Before it starts, deepend shows 
 
 If your plan reaches its limit, deepend stops, keeps its work, and tells you when it can continue.
 
-## Optional extras
+## Recommended (free)
 
-During the install, Claude offers these. All are free.
+Claude offers these during the setup. Each one is free, and deepend works without them.
 
-- **Notion:** your lessons, notes, projects, and progress also appear in Notion, so you can read them on your phone or the web. Each lesson goes to Notion by itself when its module gets its check mark.
-- **Firecrawl:** lets the tutor read official documentation pages.
-- **GitHub:** each finished project can go to its own private GitHub repository, as a portfolio.
+| Add-on | What it gives you | Cost |
+|---|---|---|
+| Notion | Your lessons, notes, projects, and progress on your phone, your laptop, and the web | Free when you use it on your own |
+| Firecrawl account | More of the good pages from big docs sites, and your own limit of 1,000 pages each month | Free, no credit card |
+| GitHub | Each finished project in its own private repository, as a portfolio | Free |
+
+You never paste a key into the chat. For Firecrawl, a small page opens on your computer, and the key stays there.
 
 ## Known limits (beta)
 
@@ -135,13 +143,14 @@ During the install, Claude offers these. All are free.
 - **Tested with simulated learners, not real ones yet.** In the last full test, 80% of the tutor checks passed, but only 1 of 10 simulated learners did a new task alone at the end. The fixes since then are not measured yet.
 - **The plan and the reading pages come from a model.** Check commands and numbers against the official docs. The tutor does this too.
 - **Questions from a reading page go through copy and paste.** The page copies a ready message; you paste it in Claude Code.
+- **Topic mode and web pages are new.** deepend reads pages with the free Firecrawl service. When its free limit is used up, deepend reads the rest with MarkItDown, and a few pages that build their text with JavaScript can come back empty.
 - **The time estimates are first guesses.** Tell the tutor when a module takes much more or much less time.
 
 Tell us what breaks: open an issue on GitHub.
 
 ## Your course content stays private
 
-deepend is a study tool for courses that you already have access to. Course text stays on your computer. deepend never uploads it or puts it in a git repository. Follow the terms of each course site, and do not share course content.
+deepend is a study tool for content that you can already open. The text that it reads stays on your computer. deepend never uploads it or puts it in a git repository. Follow the terms of each site, and do not share the content.
 
 ## Help
 

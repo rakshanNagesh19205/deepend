@@ -1,6 +1,6 @@
 ---
-description: "Add a new course (a course link, YouTube, a folder, or a ZIP). Makes the current folder a deepend workspace if needed. Guided setup with usage check and pace choice."
-argument-hint: "[course URL, export file, folder, or zip]"
+description: "Add a new course: a topic to learn (for example langchain), a link (YouTube, free docs, a tutorial), a folder, or a ZIP. Makes the current folder a deepend workspace if needed. Guided setup with usage check and pace choice."
+argument-hint: "[topic, link, folder, or zip]"
 ---
 Follow the deepend tutor rules (the `deepend:tutor` skill, or CLAUDE.md in an older workspace). Work in this session, from any folder. Each course has its own folder: `deepend where <course>` prints it. Add `--home "<that folder>"` to deepend commands for the course, and use that folder for every path below.
 
@@ -16,13 +16,23 @@ earlier chat). Between checkpoints, say in one line what you do next. First mess
 "Setup has 8 short steps (about 5 minutes, plus the reading time). I ask you at each choice."
 
 0. **Course folder.** Every course gets its own folder in the deepend library (default `~/deepend`). The import makes it for you, named after the course. You do not need to make a folder or move into one. The import prints `Course folder: <path>`. From then on, add `--home "<that path>"` to every deepend command for this course (estimate, pace, prepare, sync).
-1. **Source.** If no source is given, ask for it: a course URL, a YouTube video or playlist URL, an export file, or a folder or ZIP of caption files.
+1. **Source.** If no source is given, ask for it: a topic to learn (for example "langchain"), a link (a YouTube video or playlist, free docs, or a tutorial), or a folder or ZIP of files (captions, transcripts, PDFs, slides, or ebooks).
+   - A source with no `http` and no folder or file of that name is a **topic**. Go to step 1a.
+1a. **Topic: find free sources [ASK].**
+   - Say: "I look for free sources for <topic>. This takes about 1 minute and uses no Claude tokens." Run `deepend topic "<topic>"`.
+   - Show the numbered list as it is printed, then add 1 line with your recommendation: the official docs plus at most 1 or 2 more (a video series or a tutorial). Explain why in 1 line. Say that every source in the list is free.
+   - Ask which sources to use (AskUserQuestion with multiSelect when it is available). Then run `deepend topic "<topic>" --pick <numbers> --no-prepare` and go to step 3.
+   - If the list is empty or Firecrawl is not available, say what deepend printed in 1 line, and ask for a link instead.
 2. **Bring the course in** (no model calls):
-   - A link that deepend cannot read (deepend says so): ask the learner to save the transcripts or caption files into one folder, then run `deepend add "<that folder>" --no-prepare`.
-   - YouTube URL, export file, folder, or ZIP: run `deepend add "<source>" --no-prepare`.
+   - A free web page (docs, a tutorial, a guide): run `deepend add "<url>" --no-prepare`. deepend reads the page and the lesson pages that it links to, up to 60 pages. Add `--also "<url>"` for each more source link. If it says "List page", offer topic mode for that topic.
+   - A link that deepend cannot read (deepend says so): ask the learner to save the text or caption files into one folder, then run `deepend add "<that folder>" --no-prepare`.
+   - YouTube URL, folder, or ZIP: run `deepend add "<source>" --no-prepare`.
    - Say in one line: "Progress shows in the status line at the bottom."
    - If it fails, show the cause and the fix in 2 lines.
 3. **Confirm what came in.** One line: the course title, lectures, lectures with text, and auto-captioned count. If few lectures have text, say so and stop for a decision.
+   - Web pages: show the "Source:" lines and the "Pages read" line as they are. If a source says "could not be read", say it in 1 line.
+   - **Firecrawl account (recommended, free, one time).** For a topic or web pages only. If `deepend key firecrawl --status` says "not set" and the file `.firecrawl-offered` does not exist, say once: "Recommended: a free Firecrawl account. It is free, with no credit card, and takes 2 minutes. It helps deepend find more of the good pages on big docs sites, and it gives you your own free limit of 1,000 pages each month." Ask "Set it up now?". After a yes, say "A page opens on your computer. Paste your key there, not in this chat." Run `deepend key firecrawl` in the background, and wait for "Saved". Create the empty file `.firecrawl-offered`. Everything works without the account.
+   - If the "Pages read" line says that the free Firecrawl credits are used up or that there were too many requests, say it in 1 line and offer the free account (the same text as above), even if it was offered before.
    - If the output has an "Access:" line, show it as is. If items are "Locked", say that the learner's account cannot open them (for example, past the free preview), so deepend did not read them, and that the projects use the rest.
 4. **Cost and pace [ASK].** Run `deepend estimate <course> --json`. Show:
    - the plan usage now (5-hour and weekly percentages, and reset times), or "not seen yet",
@@ -34,8 +44,7 @@ earlier chat). Between checkpoints, say in one line what you do next. First mess
 5. **Learner context [ASK]** (only if `learner_context` says learner.md is empty): ask 2 short questions, one at a time: "What is your role or field?" and "What do you want to do with this course?" If you already know something about the learner, show it as a suggestion and ask "Is this right?" Write only what the learner confirms into `learner.md`, and show the lines that you wrote. Also copy the file to `~/.deepend/learner.md`, so the next course starts with it.
 6. **Notion portfolio (optional, recommended).**
    - If a Notion MCP server is connected **[ASK]**: ask "Make a dashboard for this course in your Notion? (Recommended)". Only after a yes, run `/deepend:sync`. It finds the "Deepend Learning" page or creates it, then adds this course's dashboard page inside it, with the Projects and Notes databases and the Review page. Say in one line: "Notion: <course> dashboard is ready inside Deepend Learning."
-   - If Notion is not connected and the file `.notion-offered` does not exist: recommend it once. "Recommended: keep your project portfolio, notes, and progress in Notion. They then open everywhere: phone, laptop, and the web. Notion is free forever when you use it on your own. Setup takes 2 minutes: run `claude mcp add --scope user --transport http notion https://mcp.notion.com/mcp`, then `/mcp` and sign in. Then say 'sync'." Create the empty file `.notion-offered`. Everything works without Notion: progress stays in `progress.md` and `review.md`.
-   - If Firecrawl is not connected and the file `.firecrawl-offered` does not exist: recommend it once, in the same message. "Also recommended: Firecrawl reads public pages, such as official docs, without Chrome. The hosted version is free and needs no account and no key: run `claude mcp add --scope user --transport http firecrawl https://mcp.firecrawl.dev/v2/mcp`." Create the empty file `.firecrawl-offered`.
+   - If Notion is not connected and the file `.notion-offered` does not exist: recommend it once. "Recommended: keep your project portfolio, notes, and progress in Notion. They then open everywhere: phone, laptop, and the web. Notion is free when you use it on your own. Setup takes 2 minutes: run `claude mcp add --scope user --transport http notion https://mcp.notion.com/mcp`, then `/mcp` and sign in. Then say 'sync'." Create the empty file `.notion-offered`. Everything works without Notion: progress stays in `progress.md` and `review.md`.
 7. **Prepare [ASK].** Show a 4-line summary: the course and lectures, the model calls for this run, about how long it takes, and the plan usage now. Ask "Start reading now?". Only after a yes, run `deepend prepare <course>` in the background. Say: "Reading the lectures now. A progress page opens in your browser, and the status line shows it too. I tell you each milestone here. Ask me 'how is it going' at any time.""
    - When the learner asks, or when you reply for any other reason while it runs, run `deepend statusline` and give one line: how far it is, and the next thing that happens.
    - If the status line shows "no update" for more than 5 minutes, tell the learner at your next reply, with the cause if you know it (for example a full 5-hour window).

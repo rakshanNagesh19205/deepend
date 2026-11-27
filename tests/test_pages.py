@@ -1,0 +1,249 @@
+"""Free public pages, topic mode, the Firecrawl key, and the new file types. No network: fakes only."""
+import json
+import os
+import threading
+import urllib.parse
+import urllib.request
+
+import pytest
+
+from deepend import cli, firecrawl, keys, keypage, topic
+from deepend.ingest import local, pages
+from deepend.ingest.text import clean_markdown
+
+LONG = " ".join(["Retrieval puts your own documents in front of the model before it answers."] * 12)
+
+
+def page_md(title, extra=""):
+    return f"# {title}\n\n{title}: {LONG}\n\n```python\nfrom langchain import x\nprint(x)\n```\n\nEdit this page\n{extra}"
+
+
+class FakeFirecrawl:
+    """Answers /v2/scrape from a dict of pages and /v2/search from a dict of queries."""
+
+    def __init__(self, site, search=None, fail_after=None, status=402):
+        self.site, self.search, self.calls = site, search or {}, []
+        self.fail_after, self.status = fail_after, status
+
+    def __call__(self, url, body, headers, timeout=90):
+        self.calls.append((url, body, headers))
+        if self.fail_after is not None and len(self.calls) > self.fail_after:
+            return self.status, {"error": "stop"}
+        if url.endswith("/v2/search"):
+            q = body["query"]
+            rows = next((v for k, v in self.search.items() if k in q), [])
+            return 200, {"success": True, "data": {"web": rows}}
+        p = self.site.get(body["url"])
+        if p is None:
+            return 200, {"success": False, "error": "not found"}
+        return 200, {"success": True, "data": {"markdown": p["markdown"], "links": p.get("links", []),
+                                               "metadata": {"title": p["title"], "sourceURL": body["url"],
+                                                            "statusCode": 200}}}
+
+
+DOCS = "https://docs.example.dev/learn/"
+SITE = {
+    DOCS: {"title": "Learn | Example", "markdown": page_md("Learn"),
+           "links": [DOCS + f"part-{i}" for i in range(1, 8)] + [DOCS + "part-1",
+                     "https://docs.example.dev/learn/api-reference/x", "https://docs.example.dev/blog/news",
+                     "https://other.site/x", DOCS + "logo.png"]},
+    **{DOCS + f"part-{i}": {"title": f"Part {i} | Example", "markdown": page_md(f"Part {i}")} for i in range(1, 8)},
+}
+SITE[DOCS + "part-7"]["markdown"] = SITE[DOCS + "part-6"]["markdown"]      # the same text twice: kept once
+
+
+def reader(fake, tmp_path, fetch=None):
+    return pages.Reader(client=firecrawl.Client(post=fake, key=""), fetch=fetch, cache=tmp_path / "cache")
+
+
+def test_clean_markdown_keeps_code_and_drops_furniture():
+    md = "# T\n\nOn this page\n\nText ![img](a.png) here [](x)\n\n```\n  Edit this page\n```\n\nWas this page helpful?\n"
+    out = clean_markdown(md)
+    assert "On this page" not in out and "helpful" not in out and "img" not in out
+    assert "```\n  Edit this page\n```" in out      # inside code: exact
+
+
+def test_classify_and_links():
+    first = {"url": DOCS, **SITE[DOCS]}
+    assert pages.classify(first, DOCS) == "outline"
+    links = pages.lesson_links(first, DOCS)
+    assert links == [DOCS + f"part-{i}" for i in range(1, 8)]            # page order, no repeats, no api/blog/png
+    lst = {"url": "https://blog.x/best", "links": [f"https://site{i}.org/a" for i in range(10)]}
+    assert pages.classify(lst, "https://blog.x/best") == "list"
+    assert pages.classify({"url": DOCS + "part-1", "links": []}, DOCS + "part-1") == "lesson"
+
+
+def test_ingest_outline_reads_pages_in_order_and_saves_them(tmp_path):
+    fake = FakeFirecrawl(SITE)
+    r = reader(fake, tmp_path)
+    course = pages.ingest([DOCS], reader=r)
+    lessons = [l for ch in course["chapters"] for l in ch["lectures"]]
+    assert [l["title"] for l in lessons] == ["Learn"] + [f"Part {i}" for i in range(1, 7)]   # part 7 repeats part 6
+    assert lessons[0]["id"] == "L001" and lessons[0]["url"] == DOCS
+    assert any("```python" in s["text"] for s in lessons[1]["segments"])
+    assert course["title"] == "Example" and course["sources"][0]["kind"] == "outline"
+    assert "Edit this page" not in json.dumps(course)
+    assert "8 with Firecrawl" in course["reader"] and "credits used: about 8" in course["reader"]
+    # a second run reads the saved pages: no Firecrawl calls
+    n = len(fake.calls)
+    r2 = reader(fake, tmp_path)
+    pages.ingest([DOCS], reader=r2)
+    assert len(fake.calls) == n and r2.counts["cached"] == 8
+
+
+def test_page_limit_and_budget(tmp_path):
+    course = pages.ingest([DOCS], reader=reader(FakeFirecrawl(SITE), tmp_path), max_pages=3)
+    assert sum(len(c["lectures"]) for c in course["chapters"]) == 3
+    assert course["sources"][0]["left_out"] >= 4
+    assert pages.budgets(3, 60) == [30, 15, 15] and pages.budgets(1, 60) == [60]
+
+
+def test_firecrawl_stops_and_markitdown_reads_the_rest(tmp_path):
+    pytest.importorskip("markitdown")
+    html = {DOCS + f"part-{i}": f"<html><head><title>Part {i} | Example</title></head><body><nav>menu</nav>"
+                                f"<main><h1>Part {i}</h1><p>{LONG}</p><pre><code>x = {i}</code></pre></main></body></html>"
+            for i in range(1, 8)}
+
+    def fetch(url, timeout=30):
+        if url not in html:
+            raise OSError("404")
+        return html[url].encode(), "text/html; charset=utf-8", url
+
+    fake = FakeFirecrawl(SITE, fail_after=3)          # the 4th call gets 402: credits used up
+    r = reader(fake, tmp_path, fetch)
+    course = pages.ingest([DOCS], reader=r)
+    lessons = [l for ch in course["chapters"] for l in ch["lectures"]]
+    assert len(lessons) == 8                           # part 7 has its own text in the HTML
+    assert r.counts["firecrawl"] == 3 and r.counts["markitdown"] == 5
+    assert "credits for this month are used up" in course["reader"]
+    assert "menu" not in json.dumps(lessons[-1]["segments"])      # nav removed before MarkItDown
+    assert len(fake.calls) == 4                        # after the stop, no more Firecrawl calls
+
+
+def test_key_and_self_hosted_server_reach_firecrawl(tmp_path, monkeypatch):
+    fake = FakeFirecrawl(SITE)
+    c = firecrawl.Client(post=fake, key="fc-abcdefghijklmnopqrstu")
+    c.scrape(DOCS)
+    assert fake.calls[0][2]["Authorization"] == "Bearer fc-abcdefghijklmnopqrstu" and c.mode == "free account"
+    monkeypatch.setenv("FIRECRAWL_API_URL", "http://localhost:3002/")
+    c2 = firecrawl.Client(post=fake, key="")
+    c2.scrape(DOCS)
+    assert fake.calls[1][0] == "http://localhost:3002/v2/scrape" and c2.mode == "self-hosted"
+    assert "Authorization" not in fake.calls[1][2]
+
+
+def test_keys_file_is_private_and_env_wins(monkeypatch):
+    keys.put("firecrawl", "fc-abcdefghijklmnopqrstu")
+    assert keys.get("firecrawl") == "fc-abcdefghijklmnopqrstu" and keys.source("firecrawl") == "file"
+    if os.name == "posix":
+        assert (os.stat(keys.path()).st_mode & 0o777) == 0o600
+    monkeypatch.setenv("FIRECRAWL_API_KEY", "fc-fromtheenvironment000")
+    assert keys.get("firecrawl") == "fc-fromtheenvironment000" and keys.source("firecrawl") == "env"
+    assert keys.remove("firecrawl") and not keys.remove("firecrawl")
+    assert not keys.looks_valid("firecrawl", "sk-123") and keys.looks_valid("firecrawl", "fc-" + "a" * 20)
+
+
+def test_key_page_saves_the_key_without_printing_it(monkeypatch, capsys):
+    opened = []
+    monkeypatch.setattr(keypage.webbrowser, "open", lambda u: opened.append(u))
+    result = {}
+    t = threading.Thread(target=lambda: result.setdefault("ok", keypage.run("firecrawl", timeout=10)))
+    t.start()
+    for _ in range(100):
+        if opened:
+            break
+        threading.Event().wait(0.05)
+    url = opened[0]
+    base, query = url.split("/?")
+    assert "Firecrawl" in urllib.request.urlopen(url).read().decode()
+    with pytest.raises(urllib.error.HTTPError):
+        urllib.request.urlopen(base + "/?t=wrong")
+    bad = urllib.parse.urlencode({"key": "not-a-key"}).encode()
+    with pytest.raises(urllib.error.HTTPError):
+        urllib.request.urlopen(urllib.request.Request(f"{base}/save?{query}", data=bad))
+    good = urllib.parse.urlencode({"key": "fc-thisisatestkey12345"}).encode()
+    assert "Saved" in urllib.request.urlopen(urllib.request.Request(f"{base}/save?{query}", data=good)).read().decode()
+    t.join(5)
+    assert result["ok"] and keys.get("firecrawl") == "fc-thisisatestkey12345"
+    assert "fc-thisisatestkey12345" not in capsys.readouterr().out
+
+
+SEARCH = {
+    "official documentation": [{"url": DOCS, "title": "Learn | Example"},
+                               {"url": "https://www.udemy.com/course/example-x/", "title": "Example course"}],
+    "tutorial for beginners": [{"url": "https://www.youtube.com/playlist?list=PL123", "title": "Example full course"},
+                               {"url": "https://www.reddit.com/r/x", "title": "where to start"}],
+    "free course": [{"url": "https://blog.example.org/best-example-resources", "title": "10 best free resources"}],
+    "best free resources": [{"url": "https://blog.example.org/best-example-resources", "title": "10 best free resources"}],
+}
+LIST_PAGE = {"title": "10 best free resources", "markdown": "links",
+             "links": [DOCS, "https://www.coursera.org/learn/example", "https://tutorial.example.org/start"]
+             + [f"https://x{i}.org/" for i in range(8)]}
+TUTORIAL = {"title": "Start | Example Tutorial", "markdown": page_md("Start")}
+
+
+def test_topic_finds_free_sources_and_builds_from_the_picks(tmp_path, monkeypatch):
+    site = {**SITE, "https://blog.example.org/best-example-resources": LIST_PAGE,
+            "https://tutorial.example.org/start": TUTORIAL}
+    fake = FakeFirecrawl(site, SEARCH)
+    client = firecrawl.Client(post=fake, key="")
+    r = pages.Reader(client=client, cache=tmp_path / "cache")
+    res = topic.find("example", client=client, reader=r)
+    urls = [c["url"] for c in res["sources"]]
+    assert urls[0] == DOCS                                          # official docs, named by search and a list
+    assert "https://www.youtube.com/playlist?list=PL123" in urls
+    assert "https://tutorial.example.org/start" in urls             # found through the list page
+    assert not any("udemy" in u or "coursera" in u or "reddit" in u for u in urls)
+    assert "udemy.com" in res["left_out"]["paid"] and "coursera.org" in res["left_out"]["paid"]
+    text = "\n".join(topic.report(res))
+    assert "about 8 pages" in text and "free" in text and 'deepend topic "example" --pick' in text
+    # build: the picked sources become one course; pages checked in step 1 cost nothing again
+    n = len(fake.calls)
+    picks, labels = topic.picked("example", "1,3")
+    assert picks[0] == DOCS and labels[DOCS] == "Example"
+    with pytest.raises(SystemExit):
+        topic.picked("example", "9")
+    course = pages.ingest(picks, title="Example (free sources)", labels=labels,
+                          reader=pages.Reader(client=client, cache=tmp_path / "cache"),
+                          video=lambda u: {"title": "vids", "chapters": [{"title": "v", "lectures": [
+                              {"title": "Video 1", "segments": [{"start": 0, "end": 5, "text": "hi"}]}]}]})
+    assert len(course["sources"]) == 2 and course["chapters"][0]["title"] == "Example"
+    assert len(fake.calls) - n == 7          # only the pages not checked before (part 1 to 7)
+
+
+def test_topic_without_firecrawl_says_what_to_do(tmp_path):
+    client = firecrawl.Client(post=FakeFirecrawl({}, fail_after=0, status=429), key="")
+    res = topic.find("example", client=client, reader=pages.Reader(client=client, cache=tmp_path / "c"))
+    assert res["sources"] == [] and "too many requests" in res["note"]
+    assert "deepend add <link>" in "\n".join(topic.report(res))
+
+
+def test_detect_and_hint():
+    assert cli._detect("https://docs.langchain.com/oss/python/langchain/overview") == "pages"
+    assert cli._detect("https://www.youtube.com/watch?v=abc") == "youtube"
+    assert cli._hint("https://docs.langchain.com/") == "langchain"
+    assert cli._hint("https://docs.example.dev/learn/rag") == "rag"
+
+
+def test_add_link_builds_a_course(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEEPEND_BACKEND", "mock")
+    fake = FakeFirecrawl(SITE)
+    monkeypatch.setattr(firecrawl, "_post", fake)
+    home = tmp_path / "ws"
+    cli.main(["--home", str(home), "add", DOCS, "--no-prepare", "--max-pages", "4"])
+    course = json.loads(next(home.rglob("course.json")).read_text())
+    assert course["source"] == "pages" and sum(len(c["lectures"]) for c in course["chapters"]) == 4
+
+
+def test_folder_reads_markdown_code_and_html(tmp_path):
+    pytest.importorskip("markitdown")
+    d = tmp_path / "course"
+    d.mkdir()
+    (d / "01 - Intro.md").write_text("# Intro\n\nSome text.\n\n```python\n    indented = True\n```\n")
+    (d / "02 - Notes.html").write_text(f"<html><body><h1>Notes</h1><p>{LONG}</p></body></html>")
+    (d / "03 - Bad.pdf").write_bytes(b"not really a pdf")
+    c = local.ingest(d)
+    lessons = c["chapters"][0]["lectures"]
+    assert [l["title"] for l in lessons][:2] == ["Intro", "Notes"]
+    assert any("    indented = True" in s["text"] for s in lessons[0]["segments"])
+    assert "Retrieval" in lessons[1]["segments"][-1]["text"]

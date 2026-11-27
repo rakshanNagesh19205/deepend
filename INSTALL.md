@@ -53,8 +53,8 @@ The first start takes 1 to 3 minutes. Do it now, so the user's first session sta
 1. Run `bash "<installPath>/bin/deepend" doctor`, with the `installPath` from Step 4. It prints "deepend: first run: setting up Python" and then the check list.
 2. Fix every item marked ❌.
 3. For each item marked ⚠️, tell the user in one line what it enables, and ask if they want it now:
-   - **Notion portfolio (recommended):** notes, projects, and progress open on phone, laptop, and the web. Notion is free forever for one person. Run `claude mcp add --scope user --transport http notion https://mcp.notion.com/mcp`. The user signs in later with `/mcp` in Claude Code.
-   - **Firecrawl (recommended):** reads public pages such as official docs, free, with no account and no key. Run `claude mcp add --scope user --transport http firecrawl https://mcp.firecrawl.dev/v2/mcp`.
+   - **Notion portfolio (recommended, free):** notes, projects, and progress open on phone, laptop, and the web. Notion is free when you use it on your own. Run `claude mcp add --scope user --transport http notion https://mcp.notion.com/mcp`. The user signs in later with `/mcp` in Claude Code.
+   - **Firecrawl account (recommended, free, no credit card):** deepend already reads free web pages with no account. A free account helps deepend find more of the good pages on big docs sites, and gives the user their own limit of 1,000 pages each month. Run `bash "<installPath>/bin/deepend" key firecrawl` in the background. Say: "A page opens on your computer. Paste your key there, not in this chat." Never ask for the key in the chat.
    - **GitHub portfolio:** one private repository for each finished project. Install the GitHub CLI (https://cli.github.com), then the user runs `gh auth login`.
    - **Workspace:** "not a deepend folder yet" is expected here. The user makes one in Step 7.
 4. Run the doctor command again. It must end with "Ready."
@@ -91,7 +91,7 @@ Tell the user, in this order:
 |---|---|
 | Update deepend | `claude plugin update deepend@deepend` (the next start sets up Python for the new version) |
 | Remove deepend | `claude plugin uninstall deepend@deepend` |
-| Remove the Python environment and browser sign-ins too | Ask first, then delete `~/.deepend`. Course folders are not touched. |
+| Remove the Python environmenttoo | Ask first, then delete `~/.deepend`. Course folders are not touched. |
 
 ## Troubleshooting
 

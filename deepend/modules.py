@@ -188,6 +188,9 @@ def _outline(course: dict, modules: list[dict], digests: dict) -> str:
 CAPSTONE_WORDS = ("capstone", "final project")
 
 
+from .pipeline import source_note  # noqa: E402
+
+
 def build(root: Path, slug: str, force: bool = False, backend=None, listed_hours: float | None = None) -> dict:
     """Write modules.json for a planned course (one model call). Needs projects.json (the plan step)."""
     from .llm import extract_json, make_backend
@@ -211,7 +214,7 @@ def build(root: Path, slug: str, force: bool = False, backend=None, listed_hours
     proj_lines = "\n".join(f"- {p['id']} {p['title']} ({p.get('type', 'build')}): {p.get('goal', '')}" for p in projects)
     arc_lines = "\n".join(f"- {a['id']}: projects {', '.join(titles.get(x, x) for x in a['projects'])}" for a in arcs)
     raw = backend.complete(prompts.MODULES.format(
-        course_title=course["title"], source=course.get("source", ""), learner=load_learner(root) or "(empty)",
+        course_title=course["title"], source=source_note(course), learner=load_learner(root) or "(empty)",
         projects=proj_lines, arcs=arc_lines, modules=_outline(course, modules, digests)), tier="smart")
     data = extract_json(raw) or {}
     by_id = {m.get("id"): m for m in data.get("modules") or [] if isinstance(m, dict)}

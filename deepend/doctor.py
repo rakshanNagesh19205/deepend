@@ -121,6 +121,16 @@ def checks(root: Path) -> list[dict]:
     # optional features
     add(OK if shutil.which("yt-dlp") or importlib.util.find_spec("yt_dlp") else WARN, "YouTube import", "yt-dlp",
         "Run: pip install yt-dlp")
+    md = importlib.util.find_spec("markitdown") is not None
+    add(OK if md else WARN, "Web pages and documents", "MarkItDown" if md else "MarkItDown missing",
+        "Run: pip install \"markitdown[pdf,docx,pptx]\" (deepend reads web pages, PDFs, and slides with it)")
+    from . import firecrawl, keys
+    fc = firecrawl.Client()
+    has = keys.source("firecrawl")
+    add(OK if has or fc.mode == "self-hosted" else WARN, "Firecrawl account (recommended, free)",
+        fc.mode + (", key set" if has else ""),
+        "" if has or fc.mode == "self-hosted" else
+        "Recommended, free: a Firecrawl account gives you your own limit. Run: deepend key firecrawl")
     gh = shutil.which("gh")
     authed = bool(gh and (r := _run([gh, "auth", "status"])) and r.returncode == 0)
     add(OK if authed else WARN, "GitHub portfolio", "signed in" if authed else ("gh not signed in" if gh else "gh not installed"),
@@ -132,10 +142,8 @@ def checks(root: Path) -> list[dict]:
         "Why: your notes, projects, and progress open everywhere: phone, laptop, and the web. "
         "Notion is free forever when you use it on your own. "
         "Run: claude mcp add --scope user --transport http notion https://mcp.notion.com/mcp  then /mcp in Claude Code and sign in.")
-    add(OK if firecrawl else WARN, "Firecrawl (recommended)", "connected" if firecrawl else "not connected",
-        "Why: reads public pages, such as official docs, without Chrome. "
-        "The hosted version is free and needs no account and no key. "
-        f"Run: {FIRECRAWL_ADD}")
+    add(OK, "Firecrawl in the tutor (optional)", "connected" if firecrawl else "not connected",
+        f"The tutor can check one docs page during a lesson. Run: {FIRECRAWL_ADD}")
     add(OK if shutil.which("uv") else WARN, "uv", "found" if shutil.which("uv") else "not found",
         "Optional: needed for the Claude Code plugin install. See https://docs.astral.sh/uv/")
     return out

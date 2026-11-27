@@ -19,6 +19,45 @@ See [Install](../README.md#install) in the README and [INSTALL.md](../INSTALL.md
 
 `deepend add` runs ingest and prepare in one command. On the default `pro` profile, deepend uses at most 15 model calls in each run, then stops and saves its place, so most of your Claude limit stays free for your own work. Run the same command again later to continue. See "Usage and profiles".
 
+### A topic (about 5 minutes)
+
+1. Run `deepend topic "langchain"` (or type `/deepend:add langchain` in Claude Code).
+2. deepend searches for free sources: the official docs, free tutorials, and free video series. It follows up to 3 "best free resources" pages one level deep. It removes paid courses and sites that need a sign-in.
+3. It prints a numbered list. Each line says the kind of source and about how many pages it has.
+4. Run `deepend topic "langchain" --pick 1,3` with the numbers that you want.
+
+The search and the checks cost about 15 to 25 Firecrawl credits and no Claude tokens. The pages that deepend checked are saved, so the build reads them again for 0 credits. When the lessons come from more than one source, the plan orders the modules by what you build, not by source.
+
+### Free web pages (about 5 minutes)
+
+1. Run `deepend add "<link>"`, for example the first page of a docs section or a tutorial.
+2. deepend reads the page and the lesson pages that it links to under the same path, in the order of the page, up to 60 pages. If the page has few links, deepend looks in the site's `sitemap.xml` (0 credits).
+3. It leaves out pages such as API reference, changelogs, blog posts, and sign-in pages, and text that repeats on most pages (menus, "Edit this page").
+
+| Option | What it does |
+|---|---|
+| `--also "<link>"` | Adds one more source. Repeat it for more. |
+| `--max-pages 30` | Reads at most 30 pages (default 60). The first source gets half, the others share the rest. |
+| `--link-prefix /docs/tutorials/` | Follows only lesson links under this path. |
+
+A page that mostly links to other sites (for example "the 10 best free resources for X") is a **list page**. deepend does not read it as a lesson. Use topic mode to read the sources that it names.
+
+**How deepend reads pages.** All reading happens in deepend's own code, so it uses no Claude tokens.
+
+1. **Firecrawl**, first. With no account, deepend uses Firecrawl's free service. It has about 1,000 credits each month for each network: 1 credit for each page, and 2 credits for each 10 search results.
+2. **MarkItDown** (Microsoft, MIT), when Firecrawl stops: the free credits are used up, there are too many requests, or the service does not answer. MarkItDown reads plain web pages. A page that builds its text with JavaScript can come back empty.
+3. **Saved pages.** Each page is saved in `~/.deepend/pages/`. A second run reads it for 0 credits.
+
+**Free Firecrawl account (recommended, free, no credit card).** It helps deepend find more of the good pages on big docs sites, and it gives you your own limit of 1,000 pages each month. On the free service with no key, other people on your network can share the limit.
+
+1. Sign up at https://www.firecrawl.dev/app/api-keys (free, no credit card).
+2. Run `deepend key firecrawl`. A page opens on your computer.
+3. Paste your key in the page and click Save.
+
+The key stays in `~/.deepend/keys.json`, which only you can read. It never goes into the chat or into a course folder. `deepend key firecrawl --status` says if a key is set, and `--remove` deletes it. The environment variable `FIRECRAWL_API_KEY` also works.
+
+**Your own Firecrawl server (optional).** Firecrawl is open source (AGPL-3.0). If you run your own server, set `FIRECRAWL_API_URL` to its address, for example `http://localhost:3002`. deepend then uses it, with no credit limit.
+
 ### YouTube (2 minutes)
 
 1. Copy the video or playlist URL.
@@ -26,10 +65,17 @@ See [Install](../README.md#install) in the README and [INSTALL.md](../INSTALL.md
 
 A long single video with chapters becomes one lecture for each chapter. Use `--split-chapters no` to keep it as one lecture. Use `--lang es` for another caption language.
 
-### Any other platform
+### Your own files (any platform)
 
-1. Put the caption files (`.vtt`, `.srt`, `.txt`, `.md`) in one folder. Each subfolder becomes a chapter. Leading numbers set the order.
-2. Run `deepend add <folder>`.
+1. Put the files in one folder. Each subfolder becomes a chapter. Leading numbers set the order.
+2. Run `deepend add <folder>`. A `.zip` file also works.
+
+| File type | How deepend reads it |
+|---|---|
+| `.vtt`, `.srt` | Captions, with their times |
+| `.txt` | Transcripts, with `[mm:ss]` times if the file has them |
+| `.md` | Text, with code blocks kept exactly |
+| `.pdf`, `.pptx`, `.docx`, `.epub`, `.html` | Handouts, slides, Word files, ebooks, and saved web pages, with MarkItDown |
 
 ### Better transcript correction (optional)
 
@@ -106,13 +152,13 @@ Invented projects and the capstone then use your own work. Each course project a
 `/deepend:done` writes one file for each concept to `kb/`. A concept gets `status: mastered` only when you answered its quiz questions correctly and used no H3 hint or skip for it.
 When you add a new course, the plan skips mastered concepts. `/deepend:learn` offers a 3-question test-out for those projects.
 
-### Firecrawl (optional, 1 minute)
+### Firecrawl in the tutor (optional, 1 minute)
 
-Firecrawl reads public pages, such as official docs, without Chrome. The tutor uses it to check transcript code against the docs. The hosted version is free and needs no account and no key.
+This is separate from the page reader. With this connection, the tutor can check one official docs page during a lesson, for example to check a command from a transcript. Each page that the tutor reads this way uses Claude tokens, so the tutor says so first.
 
 1. Run `claude mcp add --scope user --transport http firecrawl https://mcp.firecrawl.dev/v2/mcp`.
 
-The tutor never uses Firecrawl to read a course.
+The tutor never uses this connection to read a whole course. deepend's own code does that, with zero tokens.
 
 ### Portfolio in Notion (optional, 2 minutes)
 
@@ -194,7 +240,9 @@ The tutor uses these scripts for every repeated task, so tokens go only to hints
 ```
 deepend init [--force]                         make this folder a deepend workspace (--force updates the tutor files, keeps style.md and learner.md)
 deepend where                                  print the deepend workspace for this folder, or none
-deepend add <url | export.json | folder | zip> ingest + prepare (any source)
+deepend add <link | folder | zip> [--also L] [--max-pages N]   ingest + prepare (any source)
+deepend topic "<topic>" [--pick 1,3]           find free sources for a topic, then build from the picks
+deepend key firecrawl [--status | --remove]    save a free Firecrawl key in a local page (never in the chat)
 deepend ingest <kind> <source>                 ingest only (deepend ingest --help lists the kinds)
 deepend prepare [course] [--force] [--steps digest,plan,specs,index] [--repo DIR]
 deepend status [course]                        progress
@@ -230,7 +278,9 @@ Every prepare step resumes. If a step fails, run the same command again. Only th
 | Source | Does not work | Do this instead |
 |---|---|---|
 | YouTube | Videos with no captions, and private videos | Use a video with captions, or give deepend a folder of transcript files. |
-| Other course sites | deepend cannot read them in this version. | Save the transcripts or caption files into one folder. Then run `deepend add <that folder>`. |
+| Web pages | Pages behind a sign-in or a paywall | Nothing. deepend reads only free public pages. |
+| Web pages | Pages that build their text with JavaScript, after the free Firecrawl credits are used up | Make a free Firecrawl account (`deepend key firecrawl`), or wait for next month's credits. |
+| Course sites with a sign-in | deepend cannot read them in this version. | Save the transcripts or files into one folder. Then run `deepend add <that folder>`. |
 ## Responsible use
 
 deepend is a study tool for content that you already have access to.

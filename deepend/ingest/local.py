@@ -2,7 +2,8 @@
 
 Layout rules:
 - Each subfolder becomes a chapter. Files directly in the root go into one chapter.
-- .vtt and .srt files keep their timing. .txt and .md files are read as text.
+- .vtt and .srt files keep their timing. .txt files are read as text. .md files keep their code blocks.
+- .pdf, .pptx, .docx, .epub, and .html files (slides, handouts, ebooks) are read with MarkItDown.
 - Leading numbers in names set the order ("03 - Intro.vtt" comes before "10 - ...").
 - Files whose names start with "_" are skipped (for example _full-transcript.txt).
 """
@@ -15,8 +16,33 @@ from pathlib import Path
 
 from ..captions import parse_file
 from . import finalize, new_course
+from .text import clean_markdown, text_segments
 
-EXTS = {".vtt", ".srt", ".txt", ".md"}
+DOC_EXTS = {".pdf", ".pptx", ".docx", ".epub", ".html", ".htm"}
+EXTS = {".vtt", ".srt", ".txt", ".md"} | DOC_EXTS
+
+
+def read_document(f: Path) -> list[dict]:
+    """A slide deck, PDF, Word file, ebook, or saved web page as text segments (MarkItDown)."""
+    try:
+        from markitdown import MarkItDown
+    except ImportError:
+        raise SystemExit(f"{f.name}: reading {f.suffix} files needs MarkItDown. Run: deepend doctor")
+    try:
+        md = MarkItDown(enable_plugins=False).convert(str(f)).markdown or ""
+    except Exception as e:  # noqa: BLE001  (one bad file must not stop the course)
+        print(f"Skipped {f.name}: MarkItDown could not read it ({type(e).__name__}).")
+        return []
+    return text_segments(clean_markdown(md))
+
+
+def read_file(f: Path) -> list[dict]:
+    ext = f.suffix.lower()
+    if ext in DOC_EXTS:
+        return read_document(f)
+    if ext == ".md":
+        return text_segments(clean_markdown(f.read_text(encoding="utf-8", errors="replace")))
+    return parse_file(f)
 
 
 def _natural_key(p):
@@ -70,10 +96,10 @@ def ingest(path: str | Path, title: str | None = None) -> dict:
                 continue
             seen[key] = f
         for f in sorted(seen.values(), key=_natural_key):
-            segs = parse_file(f)
+            segs = read_file(f)
             ch["lectures"].append({
                 "source_id": str(f.relative_to(path)), "title": _title(f), "url": "",
-                "caption_source": "unknown" if f.suffix in (".vtt", ".srt") else "article",
+                "caption_source": "unknown" if f.suffix.lower() in (".vtt", ".srt") else "article",
                 "language": "", "resources": [], "segments": segs,
             })
     return finalize(course)

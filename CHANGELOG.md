@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0 (beta)
+
+Learn anything new by building, from free sources.
+
+- **Topic mode.** `deepend topic "langchain"` (or `/deepend:add langchain`) finds free sources: the official docs, free tutorials, and free video series. It removes paid courses and sites that need a sign-in, and follows up to 3 "best free resources" pages one level deep. You pick, and deepend builds one course from the picks.
+- **Free web pages.** `deepend add <link>` reads a docs section or a tutorial and the lesson pages that it links to, up to 60 pages, with `--also` for more sources. It leaves out API reference pages, changelogs, and page furniture.
+- **Readers with zero tokens.** Firecrawl, called from deepend's own code (free, no key needed), with MarkItDown as the automatic backup. Pages are saved, so a second run costs 0 credits. `FIRECRAWL_API_URL` works with your own Firecrawl server.
+- **Free Firecrawl account (recommended).** `deepend key firecrawl` opens a page on your computer for the key, so the key never goes through the chat.
+- **More of your own files.** PDFs, slides (`.pptx`), Word files, ebooks (`.epub`), and saved web pages, with MarkItDown. Markdown files keep their code blocks.
+- The plan orders modules from more than one source by what you build, not by source.
+- "Recommended (free)" add-ons in the README: Notion, a Firecrawl account, and GitHub.
+
 ## 0.12.0 (beta)
 
 The first beta of the new teaching design: modules in the course order, reading pages, help that fades, free tools only.

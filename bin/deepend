@@ -34,7 +34,7 @@ bootstrap() {
   say "first run: setting up Python for deepend (1 to 3 minutes). This happens once for each version."
   mkdir -p "$RUNTIME"
   rm -rf "$VENV"
-  local extras="youtube"
+  local extras="youtube,pages"
   local spec="$ROOT[$extras]" editable=""
   [ -d "$ROOT/.git" ] && editable="-e"   # a git checkout (development): code changes work at once
   if command -v uv >/dev/null 2>&1; then

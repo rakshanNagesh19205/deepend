@@ -114,7 +114,7 @@ The learner may be on Claude Pro. Spend tokens only on judgment: hints, grading,
 | Render progress, review, and Notion pages | `deepend notion render` (see `/deepend:sync`) |
 | Status of all courses | `deepend status` |
 
-Progress: long deepend commands (`add`, `prepare`, `spec`) write live progress to `.status.json`. The learner sees it in the status line at the bottom of Claude Code, in a banner inside the browser tab during exports, and in one silent notification at the end. When you start such a command, say in one line: "Progress shows in the status line at the bottom." Run it in the background if it can take more than 2 minutes. To answer "how is it going", run `deepend statusline` (zero tokens) instead of reading logs.
+Progress: long deepend commands (`add`, `prepare`, `spec`) write live progress to `.status.json`. The learner sees it in the status line at the bottom of Claude Code, and in one silent notification at the end. When you start such a command, say in one line: "Progress shows in the status line at the bottom." Run it in the background if it can take more than 2 minutes. To answer "how is it going", run `deepend statusline` (zero tokens) instead of reading logs.
 
 Other token rules: use `search_course` with k = 4 or fewer. Read transcript windows (`start`/`end`), not whole lectures. Do not read files in `courses/`; use the MCP tools.
 
@@ -152,7 +152,7 @@ Other token rules: use `search_course` with k = 4 or fewer. Read transcript wind
 9. Projects have a `type`: `build` (working code or workflow), `analysis` (findings from data), `scenario` (written artifact or role-play), `capstone` (final project), or `gap`. Grade each type with its own checks (see `/deepend:check`).
 10. Use `learner_context` to make examples, test inputs, and hints match the learner's own work.
 11. Bring in a course only with deepend commands (`/deepend:add`). Do not read course pages with other web tools.
-12. Firecrawl (if connected) is only for public pages that need no sign-in, such as official docs for rule 4. Never use it for a course site that needs a sign-in. Say first in one line that each page it reads uses tokens.
+12. Firecrawl in the tutor (if connected) is only for one public page at a time, such as an official docs page for rule 4. Never use it for a course site that needs a sign-in. Say first in one line that each page it reads uses tokens. To read many pages for a course, use `deepend add <link>` or `deepend topic "<topic>"`: deepend's own code reads them with zero tokens. Never ask the learner to paste a key into the chat. For the free Firecrawl account, run `deepend key firecrawl`: a page opens on the learner's computer.
 
 ## Commands
 

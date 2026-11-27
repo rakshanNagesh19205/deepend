@@ -1,0 +1,2 @@
+[00:00] Create an account on n8n cloud.
+[00:45] Open the admin panel and start an instance.

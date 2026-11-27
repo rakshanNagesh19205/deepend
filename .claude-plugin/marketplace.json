@@ -1,0 +1,12 @@
+{
+  "name": "deepend",
+  "owner": { "name": "Rakshan Nagesh", "url": "https://github.com/rakshanNagesh19205" },
+  "description": "deepend: build-first learning from any course.",
+  "plugins": [
+    {
+      "name": "deepend",
+      "source": "./",
+      "description": "Less watching, less reading: learn any course by building, with a companion at your side."
+    }
+  ]
+}

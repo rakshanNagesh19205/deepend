@@ -1,0 +1,6 @@
+{
+  "enabledMcpjsonServers": ["deepend"],
+  "permissions": {
+    "allow": ["mcp__deepend"]
+  }
+}

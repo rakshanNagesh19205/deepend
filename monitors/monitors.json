@@ -1,0 +1,7 @@
+[
+  {
+    "name": "deepend-progress",
+    "command": "bash \"${CLAUDE_PLUGIN_ROOT}/bin/deepend\" events --follow",
+    "description": "deepend progress: job starts, milestones, slow or stopped jobs, and results"
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "name": "deepend",
+  "displayName": "deepend",
+  "version": "0.12.0",
+  "description": "Less watching, less reading: learn a course by building (YouTube or your own course files), with a companion that hints, checks, quizzes, and remembers what you learned.",
+  "author": {
+    "name": "Rakshan Nagesh",
+    "url": "https://github.com/rakshanNagesh19205"
+  },
+  "homepage": "https://github.com/rakshanNagesh19205/deepend",
+  "repository": "https://github.com/rakshanNagesh19205/deepend",
+  "license": "MIT",
+  "keywords": [
+    "learning",
+    "courses",
+    "tutor",
+    "udemy",
+    "coursera",
+    "edx",
+    "projects"
+  ],
+  "commands": "./deepend/template/.claude/commands/deepend/",
+  "skills": [
+    "./deepend/template/skills/"
+  ],
+  "mcpServers": {
+    "deepend": {
+      "command": "bash",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/deepend",
+        "mcp"
+      ],
+      "env": {
+        "DEEPEND_START": "${CLAUDE_PROJECT_DIR}"
+      }
+    }
+  }
+}

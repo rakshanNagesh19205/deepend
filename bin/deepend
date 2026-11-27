@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# deepend launcher for the Claude Code plugin.
+# The first run makes a Python environment in ~/.deepend/runtime (1 to 3 minutes). Later runs start at once.
+# All setup messages go to stderr, because the MCP server talks over stdout.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# In a plugin eval run (claude plugin eval), the session hook adds nothing: each run has an empty home folder,
+# and a Python setup there would only slow the run down.
+if [ "${1:-}" = "brief" ] && [ -n "${EVAL_DEEPEND_SKIP_BRIEF:-}" ]; then exit 0; fi
+STATE="${DEEPEND_STATE:-$HOME/.deepend}"
+RUNTIME="$STATE/runtime"
+VENV="$RUNTIME/venv"
+VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$ROOT/pyproject.toml" | head -1)"
+STAMP_WANT="$VERSION|$ROOT"
+
+say() { printf 'deepend: %s\n' "$*" >&2; }
+
+venv_python() {
+  if [ -x "$VENV/bin/python" ]; then echo "$VENV/bin/python"; elif [ -x "$VENV/Scripts/python.exe" ]; then echo "$VENV/Scripts/python.exe"; fi
+}
+
+find_python() {   # a Python 3.10 or later
+  local c
+  for c in python3.13 python3.12 python3.11 python3.10 python3 python; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+      echo "$c"; return 0
+    fi
+  done
+  return 1
+}
+
+bootstrap() {
+  say "first run: setting up Python for deepend (1 to 3 minutes). This happens once for each version."
+  mkdir -p "$RUNTIME"
+  rm -rf "$VENV"
+  local extras="youtube"
+  local spec="$ROOT[$extras]" editable=""
+  [ -d "$ROOT/.git" ] && editable="-e"   # a git checkout (development): code changes work at once
+  if command -v uv >/dev/null 2>&1; then
+    uv venv --quiet --python ">=3.10" "$VENV" >&2
+    uv pip install --quiet --python "$(venv_python)" $editable "$spec" >&2
+  else
+    local py
+    py="$(find_python)" || { say "Python 3.10 or later is missing. Install uv (https://docs.astral.sh/uv/) or Python 3.10+, then try again."; exit 1; }
+    "$py" -m venv "$VENV" >&2
+    "$(venv_python)" -m pip install --quiet --upgrade pip >&2
+    "$(venv_python)" -m pip install --quiet $editable "$spec" >&2
+  fi
+  echo "$STAMP_WANT" > "$RUNTIME/stamp"
+  say "Python setup done."
+}
+
+PY="$(venv_python || true)"
+if [ -z "$PY" ] || [ "$(cat "$RUNTIME/stamp" 2>/dev/null || true)" != "$STAMP_WANT" ]; then
+  # One setup at a time: the MCP server, the session hook, and a command can all start together.
+  mkdir -p "$STATE"
+  LOCK="$STATE/runtime.lock"
+  for _ in $(seq 1 360); do
+    if mkdir "$LOCK" 2>/dev/null; then break; fi
+    if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +10 2>/dev/null)" ]; then rm -rf "$LOCK"; continue; fi
+    sleep 1
+  done
+  trap 'rm -rf "$LOCK"' EXIT
+  if [ -z "$(venv_python || true)" ] || [ "$(cat "$RUNTIME/stamp" 2>/dev/null || true)" != "$STAMP_WANT" ]; then
+    bootstrap
+  fi
+  rm -rf "$LOCK"; trap - EXIT
+  PY="$(venv_python)"
+fi
+
+export DEEPEND_PLUGIN=1
+exec "$PY" -m deepend "$@"

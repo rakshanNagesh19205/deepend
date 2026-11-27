@@ -1,0 +1,535 @@
+{
+ "tools": [
+  {
+   "name": "list_courses",
+   "description": "List prepared courses with lecture and project counts and progress. In a folder without a course, it lists\nevery course folder on this computer instead, with the command that opens it.",
+   "inputSchema": {
+    "properties": {},
+    "title": "list_courses_toolArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "course_outline",
+   "description": "Chapters and lectures (ID, title, minutes, summary) and the project each lecture belongs to.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "course_outlineArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_course",
+   "description": "Keyword search over corrected transcripts. Empty course = search all courses.\nEach hit has course, lecture ID, timestamp, and a link. Cite these in answers.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "title": "Query",
+      "type": "string"
+     },
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     },
+     "k": {
+      "default": 6,
+      "title": "K",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "search_courseArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_transcript",
+   "description": "Corrected transcript of one lecture (ID like L017). Optional start/end as mm:ss to get a window.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "title": "Course",
+      "type": "string"
+     },
+     "lecture": {
+      "title": "Lecture",
+      "type": "string"
+     },
+     "start": {
+      "default": "",
+      "title": "Start",
+      "type": "string"
+     },
+     "end": {
+      "default": "",
+      "title": "End",
+      "type": "string"
+     }
+    },
+    "required": [
+     "course",
+     "lecture"
+    ],
+    "title": "get_transcriptArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_projects",
+   "description": "Projects in order, with status, prereqs, concepts, and lecture IDs.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "list_projectsArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "next_project",
+   "description": "Pick the next project: first one not done whose prereqs are done.\nFlags projects whose concepts are all in the knowledge base (the learner can test out).\norigin 'invented' means the task is not from the instructor: say so, and check answers against docs.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "next_projectArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_project",
+   "description": "Project material. part = spec | reading | checks | solution | all.\n'solution' is TUTOR ONLY: use it to grade, to build hints, and to plan chaos faults.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "title": "Course",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "part": {
+      "default": "spec",
+      "title": "Part",
+      "type": "string"
+     }
+    },
+    "required": [
+     "course",
+     "project_id"
+    ],
+    "title": "get_projectArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_progress",
+   "description": "Project statuses and the most recent events (hints used, checks, quiz scores, gaps).",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     },
+     "last_events": {
+      "default": 30,
+      "title": "Last Events",
+      "type": "integer"
+     }
+    },
+    "title": "get_progressArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "resume",
+   "description": "Where the learner stopped (project, steps done, last step), the session clock (minutes used of the\nsession time in learner.md, break_due), reviews due, and whether learner.md changed after the spec.\nCall it at the start of /deepend:learn and before each new step. A call after a 2-hour pause starts a new session.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "resumeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "course_overview",
+   "description": "The course overview to show before module 1: modules, projects, capstones, hours, and tools with their\nfree path. Empty when the course has no module plan yet (then run `deepend modules <course>`, one model call).",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "course_overviewArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "next_module",
+   "description": "The next module that is not done: its lectures, practice mode, mini build, concepts, minutes, and\nwhether it ends a project (milestone).",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "next_moduleArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "start_module",
+   "description": "Start the next module (or `module_id`), or move it to its next stage: read -> build -> check.\nReturns the mini build, the minutes, the project folder, the reading page, and how much help to give:\n`support` (show, guide, fade, solo) with `how`, plus `adapt` lines from the learner's pace and mastery.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     },
+     "module_id": {
+      "default": "",
+      "title": "Module Id",
+      "type": "string"
+     },
+     "stage": {
+      "default": "read",
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "title": "start_moduleArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "finish_module",
+   "description": "Close a module after you checked the build. check: pass (right the first time), fixed (right after one\nfix), fail (not right yet: the module stays open). explain: clear, partial, no (the learner's one-sentence\nanswer to your \"why\" question). Returns the next module, the learner model, and `milestone_due` when a\nmilestone round is next.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "title": "Course",
+      "type": "string"
+     },
+     "module_id": {
+      "title": "Module Id",
+      "type": "string"
+     },
+     "check": {
+      "title": "Check",
+      "type": "string"
+     },
+     "explain": {
+      "default": "",
+      "title": "Explain",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "course",
+     "module_id",
+     "check"
+    ],
+    "title": "finish_moduleArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "finish_milestone",
+   "description": "Close a milestone after its \"break it\" round and its quiz. `recovered`: the learner found and fixed the\nfault. With 2 of 3 quiz answers right and a recovery, the projects of the milestone become done.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "title": "Course",
+      "type": "string"
+     },
+     "milestone_id": {
+      "title": "Milestone Id",
+      "type": "string"
+     },
+     "quiz_right": {
+      "title": "Quiz Right",
+      "type": "integer"
+     },
+     "quiz_total": {
+      "title": "Quiz Total",
+      "type": "integer"
+     },
+     "recovered": {
+      "title": "Recovered",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "course",
+     "milestone_id",
+     "quiz_right",
+     "quiz_total",
+     "recovered"
+    ],
+    "title": "finish_milestoneArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "learner_model",
+   "description": "The learner model of this course: mastery, pace, engagement, modules done, and hours left.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "learner_modelArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_lesson",
+   "description": "The reading page of a module. Without `part`: the titles of its parts and the page path (few tokens).\nWith `part` (a number or a title): the text of that part only. Use it when the learner asks about a place\nin the lesson. If there is no lesson yet, run `deepend lesson <course> <module>` (one model call).",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     },
+     "module_id": {
+      "default": "",
+      "title": "Module Id",
+      "type": "string"
+     },
+     "part": {
+      "default": "",
+      "title": "Part",
+      "type": "string"
+     }
+    },
+    "title": "get_lessonArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "set_module_status",
+   "description": "Set a module status: not_started, in_progress, done, skipped.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "title": "Course",
+      "type": "string"
+     },
+     "module_id": {
+      "title": "Module Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "course",
+     "module_id",
+     "status"
+    ],
+    "title": "set_module_statusArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "set_project_status",
+   "description": "Set a project status: not_started, in_progress, built, quizzed, chaos_passed, done, skipped.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "title": "Course",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "course",
+     "project_id",
+     "status"
+    ],
+    "title": "set_project_statusArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "log_event",
+   "description": "Record a learning event. kind examples: hint:H1, hint:H2, hint:H3, skip, check:pass, check:fail,\nquiz:4/5, gap:<concept>, chaos:start, chaos:fixed, explain:ok, explain:retry.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "title": "Course",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     }
+    },
+    "required": [
+     "course",
+     "project_id",
+     "kind"
+    ],
+    "title": "log_eventArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "add_gap_project",
+   "description": "Create a small gap project (ID g01, g02...) that targets concepts the learner missed.\nspec_md is learner-facing (no solution). solution_md is tutor-only.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "title": "Course",
+      "type": "string"
+     },
+     "from_project": {
+      "title": "From Project",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "goal": {
+      "title": "Goal",
+      "type": "string"
+     },
+     "concepts": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Concepts",
+      "type": "array"
+     },
+     "spec_md": {
+      "title": "Spec Md",
+      "type": "string"
+     },
+     "solution_md": {
+      "title": "Solution Md",
+      "type": "string"
+     },
+     "checks": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Checks"
+     }
+    },
+    "required": [
+     "course",
+     "from_project",
+     "title",
+     "goal",
+     "concepts",
+     "spec_md",
+     "solution_md"
+    ],
+    "title": "add_gap_projectArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "learner_context",
+   "description": "The learner's own context from learner.md (role, tools, goals). Use it to tailor examples and invented tasks.",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "learner_contextArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "knowledge_base",
+   "description": "Concepts marked mastered in the knowledge base (kb/*.md with 'status: mastered').",
+   "inputSchema": {
+    "properties": {
+     "course": {
+      "default": "",
+      "title": "Course",
+      "type": "string"
+     }
+    },
+    "title": "knowledge_baseArguments",
+    "type": "object"
+   }
+  }
+ ]
+}

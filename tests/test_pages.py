@@ -335,3 +335,32 @@ def test_topic_leaves_out_the_project_source_code():
     assert topic._blocked("https://github.com/langchain-ai/langchain") == "code"
     assert topic._blocked("https://github.com/someone/langchain-tutorials") == ""
     assert topic._blocked("https://github.com/langchain-ai/langchain/tree/master/docs") == ""
+
+
+def test_home_page_start_uses_the_site_map_for_the_topic(tmp_path):
+    base = "https://docs.langchain.com"
+    home = {"title": "Home - Docs by LangChain", "markdown": page_md("Home"),
+            "links": [f"{base}/langsmith/p{i}" for i in range(12)] + [f"{base}/llms.txt", f"{base}/_llms/x"]}
+    py = [f"{base}/oss/python/langchain/{n}" for n in ("models", "agents", "quickstart", "tools", "rag", "memory")]
+    js = [f"{base}/oss/javascript/langchain/{n}" for n in ("models", "agents", "quickstart")]
+    site = {base + "/": home, **{u: {"title": u.rsplit("/", 1)[-1].title() + " - Docs by LangChain",
+                                   "markdown": page_md(u)} for u in py + js}}
+    xml = "<urlset>" + "".join(f"<loc>{u}</loc>" for u in [f"{base}/langsmith/p{i}" for i in range(40)] + js + py) + "</urlset>"
+
+    def fetch(url, timeout=30):
+        if url.endswith("/sitemap.xml"):
+            return xml.encode(), "application/xml", url
+        raise OSError("404")
+    r = pages.Reader(client=firecrawl.Client(post=FakeFirecrawl(site), key=""), fetch=fetch, cache=tmp_path / "c")
+    course = pages.ingest([base + "/"], reader=r, max_pages=10, focus_words=["langchain"])
+    urls = [l["url"] for ch in course["chapters"] for l in ch["lectures"]]
+    assert urls[0].endswith("/python/langchain/quickstart")                     # teaching page first
+    assert all("/oss/python/langchain/" in u for u in urls) and len(urls) == 6   # no home, no LangSmith, no JS
+
+
+def test_a_video_series_gets_the_same_share_as_a_web_source(tmp_path):
+    vids = {"title": "series", "chapters": [{"title": "s", "lectures": [
+        {"title": f"V{i}", "segments": [{"start": 0, "end": 5, "text": "hi"}]} for i in range(30)]}]}
+    course = pages.ingest([DOCS, "https://www.youtube.com/playlist?list=PL1"], max_pages=10,
+                          reader=reader(FakeFirecrawl(SITE), tmp_path), video=lambda u: vids)
+    assert course["sources"][1]["lessons"] == 5 and len(course["chapters"][1]["lectures"]) == 5

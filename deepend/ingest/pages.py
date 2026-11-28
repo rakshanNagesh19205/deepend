@@ -35,8 +35,8 @@ LIST_MIN = 8            # links to other sites that make a page a list
 LESSON_MIN_WORDS = 60   # shorter pages are menus or stubs
 SKIP_PATH = re.compile(r"/(api[-_]?reference|reference/api|api-docs|changelog|release[-_]?notes|releases|blog|news|"
                        r"pricing|careers|jobs|legal|privacy|terms|cookie|login|signin|sign-in|signup|sign-up|"
-                       r"tag|tags|category|author|search|contact|community|sponsors?)(/|$)", re.I)
-SKIP_EXT = re.compile(r"\.(png|jpe?g|gif|svg|webp|ico|css|js|xml|json|zip|gz|tar|mp4|mp3|woff2?)$", re.I)
+                       r"tag|tags|category|author|search|contact|community|sponsors?|_llms)(/|$)", re.I)
+SKIP_EXT = re.compile(r"\.(png|jpe?g|gif|svg|webp|ico|css|js|xml|json|txt|zip|gz|tar|mp4|mp3|woff2?)$", re.I)
 VIDEO_HOSTS = ("youtube.com", "youtu.be", "vimeo.com")
 
 
@@ -244,12 +244,13 @@ TEACH = re.compile(r"(quick-?start|get(ting)?-started|overview|intro|tutorials?|
 OTHER_LANGS = re.compile(r"/(javascript|js|typescript|ts|java|go|golang|rust|csharp|dotnet|ruby|php|kotlin)(/|$)", re.I)
 
 
-def focus(urls: list[str], start: str, words: list[str] | None = None, limit: int = MAX_PAGES) -> list[str]:
+def focus(urls: list[str], start: str, words: list[str] | None = None, limit: int = MAX_PAGES,
+          force: bool = False) -> list[str]:
     """A big site (many more pages than the limit): keep the part that matters, teaching pages first.
     1. Pages with a topic word in the path (docs.langchain.com: /oss/python/langchain/...).
     2. One programming language: the one in the start path, else Python when the site also has Python.
     3. Teaching pages (quickstart, tutorials, concepts, guides) first; the rest keep the site's order."""
-    if len(urls) <= 2 * limit:
+    if len(urls) <= 2 * limit and not force:
         return urls
     words = [w.lower() for w in (words or []) if len(w) > 2]
     paths = {u: urllib.parse.urlsplit(u).path.lower() for u in urls}
@@ -310,9 +311,19 @@ def read_source(reader: Reader, start: str, max_pages: int, prefix: str | None =
         out["links"] = outside_links(first)
         return out
     urls = [start] + lesson_links(first, start, prefix)
-    # The main text of a docs page often links to only a few pages; the side menu has the rest. The site map
-    # lists them all (0 credits). Pages from the page come first, in its order; the site map adds the rest.
-    if max_pages > 1 and len(urls) - 1 < min(max_pages, 20):
+    root = urllib.parse.urlsplit(start).path in ("", "/")
+    if root and max_pages > 1 and not prefix:
+        # A site's home page links to products and menus, not lessons. Use the site map, narrowed to the topic,
+        # one language, and teaching pages first. The home page itself is not a lesson.
+        known = set()
+        both = [u for u in urls[1:] + sitemap_links(start, "/", reader.fetch) if not (u in known or known.add(u))]
+        picked = focus(both, start, (focus_words or []) + site_words(start), max_pages, force=True)
+        if len(picked) >= OUTLINE_MIN:
+            out["kind"] = "outline"
+            urls = picked
+    elif max_pages > 1 and len(urls) - 1 < min(max_pages, 20):
+        # The main text of a docs page often links to only a few pages; the side menu has the rest. The site map
+        # lists them all (0 credits). Pages from the page come first, in its order; the site map adds the rest.
         known = {norm(u) for u in urls}
         more = [u for u in sitemap_links(start, prefix or prefix_of(start), reader.fetch) if norm(u) not in known]
         more = focus(more, start, (focus_words or []) + site_words(start), max_pages)
@@ -370,9 +381,13 @@ def ingest(sources: list[str], title: str | None = None, max_pages: int = MAX_PA
             vc = video(url)
             n = 0
             for ch in vc.get("chapters", []):
-                ch = dict(ch, title=labels.get(url) or ch["title"])
+                room = share - n                  # a video series gets the same share as a web source
+                if room <= 0:
+                    break
+                ch = dict(ch, title=labels.get(url) or ch["title"], lectures=ch["lectures"][:room])
                 course["chapters"].append(ch)
                 n += len(ch["lectures"])
+            left = max(0, left - n)
             course["sources"].append({"url": url, "title": labels.get(url) or vc.get("title", url),
                                       "kind": "video", "lessons": n})
             continue

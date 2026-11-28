@@ -170,10 +170,12 @@ def find(topic: str, client: firecrawl.Client | None = None, reader: pages.Reade
             c["title"] = c["title"] or pages.lesson_title(page)
             c["site"] = pages.site_title(page)
             links = pages.lesson_links(page, c["url"])
-            if c["kind"] == "docs" and len(links) < 20:     # the side menu: the site map lists it (0 credits)
+            root = c["url"].split(c["host"], 1)[-1] in ("", "/")
+            if c["kind"] == "docs" and (len(links) < 20 or root):   # the side menu: the site map lists it (0 credits)
                 known = set(links)
-                links += pages.focus([u for u in pages.sitemap_links(c["url"], pages.prefix_of(c["url"]), reader.fetch)
-                                      if u not in known], c["url"], words + pages.site_words(c["url"]))
+                more = [u for u in pages.sitemap_links(c["url"], pages.prefix_of(c["url"]), reader.fetch)
+                        if u not in known]
+                links = pages.focus(links + more, c["url"], words + pages.site_words(c["url"]), force=root)
             c["pages"] = 1 + len(links) if (kind == "outline" or len(links) >= pages.OUTLINE_MIN) else 1
             if kind == "lesson" and pages.words(page.get("markdown", "")) < pages.LESSON_MIN_WORDS:
                 continue

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.3 (beta)
+
+- A site's home page as the start: deepend reads the site map and keeps the topic's pages, in one language, with teaching pages first. The home page itself is not a lesson. (Found in a real test: docs.langchain.com led to LangSmith product pages.)
+- Index files for AI tools (`llms.txt`, `/_llms/`) are left out.
+- A video series gets the same share of the page limit as a web source.
+
 ## 0.13.2 (beta)
 
 - Big docs sites: deepend keeps the pages with the topic in the path, one programming language (Python when the site has it), and puts quickstart, tutorial, and concept pages first.

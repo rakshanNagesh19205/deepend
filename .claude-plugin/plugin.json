@@ -1,7 +1,7 @@
 {
   "name": "deepend",
   "displayName": "deepend",
-  "version": "0.14.2",
+  "version": "0.14.3",
   "description": "Less watching, less reading: learn a course by building (YouTube or your own course files), with a companion that hints, checks, quizzes, and remembers what you learned.",
   "author": {
     "name": "Rakshan Nagesh",

@@ -106,9 +106,14 @@ def checks(root: Path) -> list[dict]:
     if plugin:
         if is_workspace(root):
             add(OK, "Workspace", str(root))
-        else:
-            add(WARN, "Workspace", f"{root} is not a deepend folder yet",
-                "In Claude Code, open the folder you want for your courses, then type /deepend:add.")
+        else:   # a session outside a course folder is normal: each course has its own folder in the library
+            try:
+                from . import library
+                n = len(library.courses())
+            except Exception:  # noqa: BLE001
+                n = 0
+            add(OK, "Courses", f"{n} in your library" if n else
+                "none yet: type /deepend:add. Each course gets its own folder in ~/deepend.")
     elif is_workspace(root):
         add(OK, "Workspace", str(root))
         mcp = json.loads((root / ".mcp.json").read_text()) if (root / ".mcp.json").exists() else {}

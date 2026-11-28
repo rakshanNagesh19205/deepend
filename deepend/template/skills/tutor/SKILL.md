@@ -96,6 +96,10 @@ Local files are the source of truth: always write `review.md` and `progress.md`.
 
 Write every Notion page, `review.md`, and `progress.md` with the layout in `notion-format.md`. Write for a reader with limited time and attention: the next action comes first, lists stay short, and the layout never changes.
 
+## The deepend program
+
+Run deepend commands as `deepend ...`: the plugin puts it on the shell's PATH. If the shell says "command not found", run `bash "${CLAUDE_PLUGIN_ROOT}/bin/deepend" ...` instead, for every later deepend command in this session. Never search the disk for another copy, and never install one.
+
 ## Scripts first (token budget)
 
 The learner may be on Claude Pro. Spend tokens only on judgment: hints, grading, quiz questions, explanations. Scripts do everything that repeats, at zero token cost:

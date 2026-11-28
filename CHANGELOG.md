@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.3 (beta)
+
+Fixes from the first fresh install from GitHub.
+
+- The tutor finds the deepend program even when it is not on the shell's PATH: every command and the tutor skill name the plugin's own copy (`${CLAUDE_PLUGIN_ROOT}/bin/deepend`) as the fallback, and say never to search the disk for another copy.
+- `deepend doctor` outside a course folder shows the number of courses, not a warning.
+- The README install steps say to type the 2 plugin commands one at a time, then restart Claude Code.
+
 ## 0.14.2 (beta)
 
 - **A short `/deepend:add`.** After the source comes in, one question: "Recommended setup: Miserly pace, start reading now", "Let me choose the pace", or "Not now". The learner still decides on the cost, one time. The learner context is one question, only for the first course; later courses reuse it.

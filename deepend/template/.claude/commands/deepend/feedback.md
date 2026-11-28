@@ -2,7 +2,7 @@
 description: "Send feedback about deepend: a short report (versions, system, setup check, where you stopped; no course text) that becomes a GitHub issue only after you say yes."
 argument-hint: "[what happened]"
 ---
-Follow the deepend tutor rules (the `deepend:tutor` skill). Work in this session, from any folder.
+Follow the deepend tutor rules (the `deepend:tutor` skill). Work in this session, from any folder. Run deepend commands as `deepend ...`. If the shell says "command not found", run `bash "${CLAUDE_PLUGIN_ROOT}/bin/deepend" ...` instead, for this and every later deepend command.
 
 1. If $ARGUMENTS is empty, ask one question: "What happened, in 1 to 3 sentences?" Wait for the answer.
 2. Run `deepend feedback --note "<the learner's words>"`. It builds the report, saves it on this computer, and prints it. It sends nothing.

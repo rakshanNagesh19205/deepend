@@ -42,7 +42,12 @@ Install deepend from https://github.com/rakshanNagesh19205/deepend. Follow its I
 
 This takes about 5 minutes.
 
-Another way, if you know Claude Code plugins: in Claude Code, type `/plugin marketplace add rakshanNagesh19205/deepend`, then `/plugin install deepend@deepend`.
+Another way, if you know Claude Code plugins. In Claude Code, type these 2 commands one at a time, and wait for each to finish:
+
+1. `/plugin marketplace add rakshanNagesh19205/deepend`
+2. `/plugin install deepend@deepend`
+
+Then type `/exit` and start Claude Code again, so the plugin loads.
 
 ## Start a course
 

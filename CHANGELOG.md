@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.10 (beta)
+
+- "One action" is defined: one small step (one node, one setting, one command, or one question), never two steps joined with "then" or "and".
+- Eval mocks list no project files: a test run has no project folder, so the tutor talked about a missing file.
+
 ## 0.13.9 (beta)
 
 - Help level "show": the worked example covers the current step only, in 2 lines or fewer, with a different input and no numbered list. Then that step is the one action. (Eval with 3 runs: a worked example of the whole build counted as several tasks.)

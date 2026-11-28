@@ -31,3 +31,6 @@ The full user test with simulated learners (`usertest/`) is the slow, expensive 
 
 Not in this suite: steps for the learner's computer. Claude Code tells the model the real operating system,
 so a mock cannot make a Mac look like Windows. A code test covers the detection (`computer` in `resume`).
+
+Mocks never list files in `project_files`: a test run has no project folder, so the tutor cannot open them and
+then talks about the missing file. Put the learner's progress in `steps_done` and `last_step` instead.

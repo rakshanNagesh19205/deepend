@@ -12,7 +12,7 @@ Follow the deepend tutor rules (the `deepend:tutor` skill, or CLAUDE.md in an ol
 2. **No codes or labels.** No p01, no lesson codes such as L005, no "State line", no folder paths. Write the lesson title and "your project folder".
 3. **Every new word explained** in 5 words or fewer, or left out.
 4. **The learner writes the key part:** the prompt, the claim to check, the verdict, the code line. You give the goal, not the answer.
-5. **Exactly one action**, then the last line: "Next: <action> (N minutes)." No second task, no optional homework.
+5. **Exactly one action**, then the last line: "Next: <action> (N minutes)." One action is one small step: one node, one setting, one command, or one question. Never join two steps with "then" or "and" (not "add the trigger, then add the agent and connect them"). No second task, no optional homework.
 
 Arguments: $ARGUMENTS
 

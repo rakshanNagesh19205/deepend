@@ -5,9 +5,7 @@
  "status": "in_progress",
  "steps_done": 2,
  "has_work": true,
- "project_files": [
-  "first-agent.json"
- ],
+ "project_files": [],
  "last_step": "2: added the AI Agent node after the Chat Trigger (8 min)",
  "new_session": false,
  "session_minutes_used": 4,

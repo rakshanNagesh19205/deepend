@@ -128,7 +128,7 @@ If your plan reaches its limit, deepend stops, keeps its work, and tells you whe
 
 ## Recommended (free)
 
-Claude offers these during the setup. Each one is free, and deepend works without them.
+Claude offers these during the install, and again after your first finished module. Each one is free, and deepend works without them.
 
 | Add-on | What it gives you | Cost |
 |---|---|---|

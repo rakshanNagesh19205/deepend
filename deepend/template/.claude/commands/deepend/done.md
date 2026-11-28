@@ -18,6 +18,6 @@ Use the scripts for every file update. They cost no tokens. Write text only wher
 5. Call `set_project_status(..., "done")`.
 6. Portfolio. Ask once: "Push this project to its own private GitHub repository?" If yes, run `deepend publish <course> <id>`. If it stops on possible secrets, show the file list and help the learner remove them. Make a repository public only if the learner asks, with `--public`, after a reminder that course code may belong to the instructor.
 7. Notion and local pages. Run `/deepend:sync`. It writes `progress.md` and `review.md` locally, and updates Notion when it is connected.
-8. Notion offer. If no Notion MCP server is connected and the file `.notion-offered` does not exist (setup normally offers it), recommend it once, with the text from `/deepend:add` step 6. Then create `.notion-offered`.
+8. Notion offer. If no Notion MCP server is connected and the file `.notion-offered` does not exist (setup normally offers it), recommend it once, with the text from `/deepend:learn`, "Recommended add-ons". Then create `.notion-offered`.
 9. Show: what the learner can now do (concrete), and the ideas that come back for a short review tomorrow.
 10. Next action: `/deepend:learn` for the next project.

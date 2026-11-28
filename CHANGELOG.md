@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.2 (beta)
+
+- **A short `/deepend:add`.** After the source comes in, one question: "Recommended setup: Miserly pace, start reading now", "Let me choose the pace", or "Not now". The learner still decides on the cost, one time. The learner context is one question, only for the first course; later courses reuse it.
+- The Notion and Firecrawl offers come after the first finished module, one in each reply, when the learner has seen what deepend does. GitHub stays with `/deepend:done`.
+
 ## 0.14.1 (beta)
 
 - **The session brief stays small outside a course folder.** Claude Code runs it in every session. Outside a course folder it is now one line (the number of courses and reviews due) with no instruction to load the tutor rules, so sessions that have nothing to do with learning use fewer tokens. In a course folder the full brief is the same as before.

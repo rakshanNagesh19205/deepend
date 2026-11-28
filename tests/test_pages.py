@@ -374,3 +374,11 @@ def test_focus_puts_main_teaching_pages_first():
     assert out[:3] == [b + "quickstart", b + "overview", b + "agents"]
     assert "https://docs.langchain.com/langsmith/langchain-runnable" not in out
     assert out.index(b + "middleware/overview") < out.index(b + "frontend/integrations/overview")
+
+
+def test_clean_markdown_removes_docs_site_buttons():
+    md = ("Build the agent\n\nCopiedCopy prompt\n\n## [Navigate to header: Install dependencies]"
+          "(https://docs.x.com/q#install) Install dependencies\n\nCopy\n\n```bash\npip install x\n```\n")
+    out = clean_markdown(md)
+    assert "Copied" not in out and "Navigate" not in out and "## Install dependencies" in out
+    assert "```bash\npip install x\n```" in out

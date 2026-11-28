@@ -10,6 +10,9 @@ NOISE = re.compile(
     r"report an issue|give feedback|share|print|back to top|last updated[^\n]*|\d+ min(?:ute)?s? read)\]?"
     r"(?:\([^)]*\))?\s*[›»→]?\s*)$", re.I)
 EMPTY_LINK = re.compile(r"\[\s*\]\([^)]*\)")
+# "## [Navigate to header: Install](https://...#install) Install" -> "## Install" (docs sites built with Mintlify)
+HEADER_LINK = re.compile(r"\[(?:Navigate to header:|Link to heading|Direct link to)[^\]]*\]\([^)]*\)\s*", re.I)
+COPY_BUTTON = re.compile(r"^\s*(?:copied\s*)?copy(?: prompt| to clipboard| code)?\s*$|^\s*copied\s*copy prompt\s*$", re.I)
 IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 
 
@@ -24,8 +27,8 @@ def clean_markdown(md: str) -> str:
         if in_code:
             out.append(line)
             continue
-        line = IMAGE.sub("", EMPTY_LINK.sub("", line)).rstrip()
-        if NOISE.match(line):
+        line = IMAGE.sub("", EMPTY_LINK.sub("", HEADER_LINK.sub("", line))).rstrip()
+        if NOISE.match(line) or COPY_BUTTON.match(line):
             continue
         out.append(line)
     text = "\n".join(out)

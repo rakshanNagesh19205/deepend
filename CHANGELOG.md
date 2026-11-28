@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.5 (beta)
+
+- Docs pages lose their copy buttons ("Copied", "Copy prompt") and header links ("Navigate to header: ..."). Code blocks stay exactly.
+
 ## 0.13.4 (beta)
 
 - Big docs sites: main pages come before deep sub-pages, and a quickstart comes before an overview, a tutorial, and a guide.

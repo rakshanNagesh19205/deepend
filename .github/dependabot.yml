@@ -1,0 +1,19 @@
+# Dependabot opens a PR when an action in .github/workflows has a new version.
+# It keeps each action pinned to a full commit SHA and updates the version comment.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait 7 days after a release before the PR opens, so a bad release can be pulled first.
+    cooldown:
+      default-days: 7
+    # One PR for all action updates, not one PR for each action.
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+    labels: ["dependencies"]

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1 (beta)
+
+- Topic mode puts the project's own docs first. It leaves out copies of the docs on other hosts (often old), API reference sites, product home pages, and free courses that need a sign-in, and says why for each.
+- A search for a free video series.
+- Docs sections also get the pages of the side menu, from the site's `sitemap.xml` (0 credits).
+
 ## 0.13.0 (beta)
 
 Learn anything new by building, from free sources.

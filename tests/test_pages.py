@@ -247,3 +247,54 @@ def test_folder_reads_markdown_code_and_html(tmp_path):
     assert [l["title"] for l in lessons][:2] == ["Intro", "Notes"]
     assert any("    indented = True" in s["text"] for s in lessons[0]["segments"])
     assert "Retrieval" in lessons[1]["segments"][-1]["text"]
+
+
+def test_topic_ranks_the_official_docs_first_and_leaves_out_copies(tmp_path):
+    official = "https://docs.langchain.com/oss/python/langchain/overview"
+    copy = "https://langchain-doc.readthedocs.io/en/latest/"
+    mirror = "https://langchain-5e9cc07a.mintlify.app/quickstart"
+    big = {"title": "x", "markdown": page_md("Docs"), "links": []}
+    site = {official: {"title": "Overview - Docs by LangChain", "markdown": page_md("Overview"), "links": []},
+            copy: {"title": "Welcome to LangChain", "markdown": page_md("Welcome"), "links": []},
+            mirror: big,
+            "https://academy.langchain.com/courses/intro": {"title": "Intro", "markdown": "Enroll for free"},
+            "https://www.freecodecamp.org/news/langchain-course/": {"title": "LangChain course | freeCodeCamp",
+                                                                   "markdown": page_md("Course")}}
+    search = {"official documentation": [{"url": copy, "title": "Welcome to LangChain"},
+                                         {"url": official, "title": "Overview - Docs by LangChain"},
+                                         {"url": "https://reference.langchain.com/python/", "title": "Reference"},
+                                         {"url": mirror, "title": "Quickstart - Docs by LangChain"}],
+              "tutorial for beginners": [{"url": "https://www.langchain.com/", "title": "LangChain platform"},
+                                         {"url": "https://www.freecodecamp.org/news/langchain-course/",
+                                          "title": "LangChain course"}],
+              "free course": [{"url": "https://academy.langchain.com/courses/intro", "title": "LangChain Academy"}],
+              "video youtube": [{"url": "https://www.youtube.com/playlist?list=PLlc", "title": "LangChain full course"}]}
+    client = firecrawl.Client(post=FakeFirecrawl(site, search), key="")
+    res = topic.find("langchain", client=client, reader=pages.Reader(client=client, cache=tmp_path / "c"))
+    urls = [c["url"] for c in res["sources"]]
+    assert urls[0] == official
+    assert "https://www.youtube.com/playlist?list=PLlc" in urls
+    assert not any(h in u for u in urls for h in ("readthedocs", "mintlify", "reference.", "academy.",
+                                                  "www.langchain.com/"))
+    lo = res["left_out"]
+    assert "langchain-doc.readthedocs.io" in lo["copy"] and "reference.langchain.com" in lo["reference"]
+    assert "langchain.com" in lo["home"] and "academy.langchain.com" in lo["signin"]
+    assert "often old" in "\n".join(topic.report(res))
+
+
+def test_sitemap_adds_the_pages_of_the_side_menu(tmp_path):
+    start = "https://docs.ex.dev/learn/intro"
+    site = {start: {"title": "Intro | Ex", "markdown": page_md("Intro"), "links": ["/learn/a"]},
+            "https://docs.ex.dev/learn/a": {"title": "A | Ex", "markdown": page_md("A")},
+            **{f"https://docs.ex.dev/learn/s{i}": {"title": f"S{i} | Ex", "markdown": page_md(f"S{i}")} for i in range(6)}}
+    xml = "<urlset>" + "".join(f"<url><loc>https://docs.ex.dev/learn/s{i}</loc></url>" for i in range(6)) + \
+          "<url><loc>https://docs.ex.dev/blog/x</loc></url><url><loc>https://docs.ex.dev/learn/a</loc></url></urlset>"
+
+    def fetch(url, timeout=30):
+        if url.endswith("/sitemap.xml"):
+            return xml.encode(), "application/xml", url
+        raise OSError("404")
+    r = pages.Reader(client=firecrawl.Client(post=FakeFirecrawl(site), key=""), fetch=fetch, cache=tmp_path / "c")
+    course = pages.ingest([start], reader=r)
+    titles = [l["title"] for ch in course["chapters"] for l in ch["lectures"]]
+    assert titles == ["Intro", "A"] + [f"S{i}" for i in range(6)]       # page order first, then the site map

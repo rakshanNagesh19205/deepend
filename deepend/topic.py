@@ -15,7 +15,7 @@ from .ingest import pages
 from .store import slugify, state_dir
 
 QUERIES = ["{t} official documentation", "{t} tutorial for beginners", "{t} free course",
-           "best free resources to learn {t}"]
+           "{t} full course video youtube", "best free resources to learn {t}"]
 # Paid courses, trials, and sites that need a sign-in. The free-only rule removes them.
 PAID = ("udemy.com", "coursera.org", "edx.org", "pluralsight.com", "linkedin.com", "skillshare.com",
         "masterclass.com", "datacamp.com", "educative.io", "udacity.com", "oreilly.com", "domestika.org",
@@ -31,6 +31,12 @@ FREE_HOSTS = ("youtube.com", "freecodecamp.org", "github.com", "github.io", "rea
               "cloud.google.com", "docs.aws.amazon.com")
 LIST_WORDS = re.compile(r"\b(best|top \d+|\d+ (?:best|free)|resources|awesome|roadmap|curated|list of|"
                         r"where to learn|how to learn|learning path)\b", re.I)
+# Hosts where anyone can publish a copy of a project's docs. With the official site in the list, a copy there
+# is left out: it is often old.
+COPY_HOSTS = ("readthedocs.io", "mintlify.app", "gitbook.io", "netlify.app", "vercel.app", "github.io",
+              "pages.dev", "readthedocs-hosted.com")
+SIGNIN_WORDS = re.compile(r"\b(enroll(?: now| for free)?|sign up to (?:start|access|continue)|log ?in to (?:start|access|"
+                          r"continue|view)|create (?:a|an|your) (?:free )?account to)\b", re.I)
 CHECK = 8          # sources to check before the list is shown (1 credit each, saved for the build)
 LISTS = 3          # list pages to follow, one level deep
 
@@ -41,11 +47,29 @@ def _file(topic: str):
 
 def _blocked(url: str) -> str:
     h = pages.host(url)
+    path = url.split(pages.host(url), 1)[-1].split("?")[0]
     if any(p in h for p in PAID):
         return "paid"
     if any(p in h for p in NOT_SOURCES):
         return "other"
+    if h.startswith(("reference.", "api.", "apidocs.", "pkg.", "pypi.")) or \
+            re.search(r"/(api|reference|api-reference|apidocs)(/|$)", path, re.I):
+        return "reference"
+    if h.startswith("academy."):
+        return "signin"
+    if path in ("", "/") and len(h.split(".")) <= 2 and not pages.is_video(url):
+        return "home"                             # a product home page, not a lesson
     return ""
+
+
+def _label(h: str) -> str:
+    """docs.langchain.com -> langchain (the name in front of the top-level domain)."""
+    parts = h.split(".")
+    return parts[-2] if len(parts) >= 2 else h
+
+
+def _is_copy(c: dict, official: set) -> bool:
+    return bool(official) and any(c["host"].endswith(x) for x in COPY_HOSTS) and c["host"] != "github.com"
 
 
 def _kind_of(url: str, title: str) -> str:
@@ -62,8 +86,8 @@ def _kind_of(url: str, title: str) -> str:
 def _score(c: dict, words: list[str]) -> float:
     s = 3 * c["hits"] + 2 * c["mentions"]
     h = c["host"]
-    if any(w in h for w in words):
-        s += 3                                    # the tool's own site
+    if any(w in h for w in words) and not any(h.endswith(x) for x in COPY_HOSTS):
+        s += 3                                    # a site with the tool's name
     if c["kind"] == "docs":
         s += 2
     if any(f in h for f in FREE_HOSTS):
@@ -78,7 +102,8 @@ def find(topic: str, client: firecrawl.Client | None = None, reader: pages.Reade
     reader = reader or pages.Reader(client=client)
     words = [w for w in re.findall(r"[a-z0-9]+", topic.lower()) if len(w) > 2] or [topic.lower()]
     cands: dict[str, dict] = {}
-    left_out = {"paid": set(), "other": set()}
+    left_out = {"paid": set(), "other": set(), "reference": set(), "signin": set(), "home": set(),
+                "copy": set()}
     note = ""
 
     def add(url: str, title: str, how: str) -> None:
@@ -111,9 +136,17 @@ def find(topic: str, client: firecrawl.Client | None = None, reader: pages.Reade
             for link in pages.outside_links(page)[:120]:
                 if pages.is_video(link) or not pages.SKIP_PATH.search(link):
                     add(link, "", "mentions")
-    found = [c for c in cands.values() if c["kind"] != "list"]
-    for c in found:
-        c["score"] = _score(c, words)
+    # The project's own site: its name is a topic word (langchain.com, docs.langchain.com).
+    official = {_label(c["host"]) for c in cands.values() if _label(c["host"]) in words}
+    found = []
+    for c in cands.values():
+        if c["kind"] == "list":
+            continue
+        if _is_copy(c, official):
+            left_out["copy"].add(c["host"])
+            continue
+        c["score"] = _score(c, words) + (5 if _label(c["host"]) in official else 0)
+        found.append(c)
     found.sort(key=lambda c: -c["score"])
 
     # Check the best sources: what kind of page, and about how many lesson pages. Saved for the build.
@@ -126,9 +159,17 @@ def find(topic: str, client: firecrawl.Client | None = None, reader: pages.Reade
             kind = pages.classify(page, c["url"])
             if kind == "list":
                 continue
+            if c["kind"] != "docs" and SIGNIN_WORDS.search(page.get("markdown", "")[:4000]):
+                left_out["signin"].add(c["host"])
+                continue
             c["title"] = c["title"] or pages.lesson_title(page)
             c["site"] = pages.site_title(page)
-            c["pages"] = 1 + len(pages.lesson_links(page, c["url"])) if kind == "outline" else 1
+            links = pages.lesson_links(page, c["url"])
+            if c["kind"] == "docs" and len(links) < 20:     # the side menu: the site map lists it (0 credits)
+                known = set(links)
+                links += [u for u in pages.sitemap_links(c["url"], pages.prefix_of(c["url"]), reader.fetch)
+                          if u not in known]
+            c["pages"] = 1 + len(links) if (kind == "outline" or len(links) >= pages.OUTLINE_MIN) else 1
             if kind == "lesson" and pages.words(page.get("markdown", "")) < pages.LESSON_MIN_WORDS:
                 continue
         else:
@@ -147,7 +188,9 @@ def find(topic: str, client: firecrawl.Client | None = None, reader: pages.Reade
 def describe(c: dict) -> str:
     what = {"video": "video series" if "list=" in c["url"] else "video", "docs": "docs",
             "tutorial": "tutorial"}.get(c["kind"], c["kind"])
-    size = "" if c["kind"] == "video" else (f", about {c['pages']} pages" if c.get("pages", 1) > 1 else ", 1 page")
+    n = c.get("pages", 1)
+    size = "" if c["kind"] == "video" else (", 1 page" if n <= 1 else f", about {n} pages" if n <= pages.MAX_PAGES
+                                            else f", {n} pages (deepend reads the first {pages.MAX_PAGES})")
     title = re.split(r"\s+[|–—·]\s+", c.get("title") or "")[0].strip() or c["host"]
     return f"{title} ({c['host']}): {what}{size}, free"
 
@@ -159,9 +202,11 @@ def report(result: dict) -> list[str]:
     if not result["sources"]:
         lines.append("  None found.")
     lo = result.get("left_out") or {}
-    if lo.get("paid"):
-        lines.append(f"Left out (paid, or needs a sign-in): {', '.join(lo['paid'][:6])}"
-                     + (" ..." if len(lo["paid"]) > 6 else ""))
+    why = {"paid": "paid", "signin": "needs a sign-in", "reference": "API reference, not lessons",
+           "copy": "a copy of the official docs, often old", "home": "a home page, not lessons"}
+    for k, label in why.items():
+        if lo.get(k):
+            lines.append(f"Left out ({label}): {', '.join(lo[k][:5])}" + (" ..." if len(lo[k]) > 5 else ""))
     if result.get("note"):
         lines.append(result["note"])
     if result.get("credits"):

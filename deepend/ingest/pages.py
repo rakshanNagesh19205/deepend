@@ -273,14 +273,17 @@ def read_source(reader: Reader, start: str, max_pages: int, prefix: str | None =
     if kind == "list":
         out["links"] = outside_links(first)
         return out
-    urls = [start]
-    if kind == "outline":
-        urls += lesson_links(first, start, prefix)
-    elif kind == "lesson" and len(lesson_links(first, start, prefix)) < 3 and max_pages > 1:
-        more = sitemap_links(start, prefix or prefix_of(start), reader.fetch)
-        if len(more) >= OUTLINE_MIN:
+    urls = [start] + lesson_links(first, start, prefix)
+    # The main text of a docs page often links to only a few pages; the side menu has the rest. The site map
+    # lists them all (0 credits). Pages from the page come first, in its order; the site map adds the rest.
+    if max_pages > 1 and len(urls) - 1 < min(max_pages, 20):
+        known = {norm(u) for u in urls}
+        more = [u for u in sitemap_links(start, prefix or prefix_of(start), reader.fetch) if norm(u) not in known]
+        if kind == "outline" or len(more) >= OUTLINE_MIN:
             out["kind"] = "outline"
             urls += more
+    if out["kind"] == "lesson":
+        urls = [start]                            # one page that teaches: only that page
     hashes = set()
     for url in urls:
         if len(out["lectures"]) >= max_pages:

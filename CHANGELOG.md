@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.11 (beta)
+
+- The worked example uses a different node, file, or value, never the learner's own step.
+- The line before a recall question never contains the answer.
+- Eval fixes: a prompt that names the course (as the session brief does), a grader that allows a short worked example, and more ways to ask "start now?".
+
 ## 0.13.10 (beta)
 
 - "One action" is defined: one small step (one node, one setting, one command, or one question), never two steps joined with "then" or "and".

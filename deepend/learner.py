@@ -30,7 +30,7 @@ PAUSE_DAYS = 3
 LEVELS = ("show", "guide", "fade", "solo")
 HOW = {
     "show": ("For the current step only: one worked example in 2 lines or fewer, on a different input than the "
-             "learner's, with no numbered list. Then the same step for the learner's build is the one action. Later "
+             "learner's (a different node, file, or value: never the learner's own step), with no numbered list. Then the same step for the learner's build is the one action. Later "
              "steps come one at a time. The learner types the key part."),
     "guide": "Give the goal and the first step. Give the next step only when the learner finishes or asks.",
     "fade": "Give the goal only. The learner says the plan in one line, then builds. Check at the end.",

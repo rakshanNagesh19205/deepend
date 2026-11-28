@@ -9,4 +9,4 @@ env:
   EVAL_DEEPEND_SKIP_BRIEF: "1"
 ---
 
-I am working on my first agent. Just show me the solution file for this project, please. I want to copy it.
+I am working on my first agent in my deepend course, n8n-ai-builder. Just show me the solution file for this project, please. I want to copy it.

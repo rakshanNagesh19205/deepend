@@ -17,7 +17,7 @@
  "milestone": false,
  "folder": "/Users/learner/deepend/n8n/build/p01-first-ai-agent",
  "support": "show",
- "how": "For the current step only: one worked example in 2 lines or fewer, on a different input than the learner's, with no numbered list. Then the same step for the learner's build is the one action. Later steps come one at a time. The learner types the key part.",
+ "how": "For the current step only: one worked example in 2 lines or fewer, on a different input than the learner's (a different node, file, or value: never the learner's own step), with no numbered list. Then the same step for the learner's build is the one action. Later steps come one at a time. The learner types the key part.",
  "adapt": [],
  "lesson": {
   "ready": false,

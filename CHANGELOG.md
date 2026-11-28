@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.8 (beta)
+
+- The first try of a course is its own reply: the tutor gives only the try and waits for the learner's answer, before the reading page. (Eval with 3 runs: 9 of 10 cases passed 3 of 3; this case passed 2 of 3.)
+
 ## 0.13.7 (beta)
 
 Fixes from the first eval run with 10 cases (8 passed).

@@ -207,8 +207,9 @@ def start(root: Path, slug: str, module_id: str | None = None, stage: str = "rea
     elif mdl["modules_done"] == 0 and stage == "read" and m["id"] != "m00":
         # the first module of the course: one short try before the page (a pretest helps the reading)
         out["first_try"] = ("Before the page: one try of 3 minutes or fewer, from the learner's own work, on the "
-                            "idea of this module. The learner guesses or tries first; you give one line of feedback "
-                            "and no full explanation. Then hand over the page.")
+                            "idea of this module. In this reply, give only that one try, and wait for the learner's "
+                            "answer: no reading page, no explanation, and no build yet. After the answer, give one "
+                            "line of feedback, then hand over the page.")
     if course_start:   # the tool hands over the overview, so the tutor cannot skip it
         from . import modules as mod
         out = {"show_first": mod.overview(root, slug),

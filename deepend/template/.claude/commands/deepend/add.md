@@ -21,7 +21,7 @@ earlier chat). Between checkpoints, say in one line what you do next. First mess
 1a. **Topic: find free sources [ASK].**
    - Say: "I look for free sources for <topic>. This takes about 1 minute and uses no Claude tokens." Run `deepend topic "<topic>"`.
    - Show the numbered list as it is printed, then add 1 line with your recommendation: the official docs plus at most 1 or 2 more (a video series or a tutorial). Explain why in 1 line. Say that every source in the list is free.
-   - Ask which sources to use (AskUserQuestion with multiSelect when it is available). Then run `deepend topic "<topic>" --pick <numbers> --no-prepare` and go to step 3.
+   - Ask which sources to use (AskUserQuestion with multiSelect when it is available). Label each option with the source's name only, without the list number. Put the recommended sources first, each with "(Recommended)". Then run `deepend topic "<topic>" --pick <numbers> --no-prepare` and go to step 3.
    - If the list is empty or Firecrawl is not available, say what deepend printed in 1 line, and ask for a link instead.
 2. **Bring the course in** (no model calls):
    - A free web page (docs, a tutorial, a guide): run `deepend add "<url>" --no-prepare`. deepend reads the page and the lesson pages that it links to, up to 60 pages. Add `--also "<url>"` for each more source link. If it says "List page", offer topic mode for that topic.
@@ -32,7 +32,7 @@ earlier chat). Between checkpoints, say in one line what you do next. First mess
 3. **Confirm what came in.** One line: the course title, lectures, lectures with text, and auto-captioned count. If few lectures have text, say so and stop for a decision.
    - Web pages: show the "Source:" lines and the "Pages read" line as they are. If a source says "could not be read", say it in 1 line.
    - If the "Pages read" line says that the free Firecrawl credits are used up or that there were too many requests, say it in 1 line and offer the free Firecrawl account (the text is in `/deepend:learn`, "Recommended add-ons"). Everything works without it.
-4. **Setup [ASK]: one question.** Run `deepend estimate <course> --json`. Show 2 lines: what the reading costs now (model calls, share of the 5-hour window, about how many minutes), and the plan usage now (or "not seen yet"). Then ask one question, with these options (AskUserQuestion when it is available):
+4. **Setup [ASK]: one question.** Run `deepend estimate <course> --json`. Show 2 lines: the import used no Claude tokens; preparing the course (Claude reads the lessons and plans the modules) costs <model calls>, about <share> of the 5-hour window, and about <minutes> ( about how many minutes), and the plan usage now (or "not seen yet"). Then ask one question, with these options (AskUserQuestion when it is available):
    - "Recommended setup: Miserly pace, start reading now (Recommended)". Miserly uses at most 20% of what is left in each 5-hour window and continues later.
    - "Let me choose the pace": offer the 3 paces from the JSON with their numbers, Miserly first, then ask "Start reading now?" **[ASK]**.
    - "Not now": save the Miserly pace and stop with: "Say 'start reading' when you are ready."

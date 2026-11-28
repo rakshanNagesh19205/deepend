@@ -1,10 +1,18 @@
 # Changelog
 
+## 0.14.4 (beta)
+
+Fixes from the fresh install test (it passed: install from GitHub, topic search, import with the backup reader, one setup question).
+
+- `/deepend:add` says that the import used no Claude tokens, and names the cost of preparing the course as its own step.
+- The source options show the source names without list numbers, with the recommended ones first.
+- The plugin description uses the new pitch.
+
 ## 0.14.3 (beta)
 
 Fixes from the first fresh install from GitHub.
 
-- The tutor finds the deepend program even when it is not on the shell's PATH: every command and the tutor skill name the plugin's own copy (`${CLAUDE_PLUGIN_ROOT}/bin/deepend`) as the fallback, and say never to search the disk for another copy.
+- A guard: every command and the tutor skill name the plugin's own copy of the program (`${CLAUDE_PLUGIN_ROOT}/bin/deepend`) for the case that `deepend` is not on the shell's PATH, and say never to search the disk for another copy. (The "command not found" in the first test came from the test setup, not from the plugin.)
 - `deepend doctor` outside a course folder shows the number of courses, not a warning.
 - The README install steps say to type the 2 plugin commands one at a time, then restart Claude Code.
 

@@ -7,6 +7,7 @@ import re
 import os
 import shutil
 import sys
+import urllib.parse
 from pathlib import Path
 
 from . import index as idx
@@ -397,15 +398,21 @@ def _access_lines(course: dict) -> list[str]:
 
 
 
+def _on_site(src: str, domains: tuple[str, ...]) -> bool:
+    """True if the link's host is one of the domains or a subdomain of one. It checks the host only, so
+    'https://example.com/?youtube.com' and 'https://notyoutube.com' do not match 'youtube.com'."""
+    host = (urllib.parse.urlsplit(src).hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in domains)
+
+
 def _detect(src: str) -> str:
-    if src.startswith(("http://", "https://")) and ("youtube.com" in src or "youtu.be" in src):
+    if src.startswith(("http://", "https://")) and _on_site(src, ("youtube.com", "youtu.be")):
         return "youtube"
     p = Path(src).expanduser()
     if p.is_dir() or p.suffix.lower() == ".zip":
         return "folder"
     if src.startswith("http"):
-        host = src.split("://", 1)[-1].split("/", 1)[0].lower()
-        if any(v in host for v in ("vimeo.com", "dailymotion.com", "twitch.tv")):
+        if _on_site(src, ("vimeo.com", "dailymotion.com", "twitch.tv")):
             return "youtube"  # video sites: yt-dlp
         return "pages"        # free public pages (docs, tutorials): Firecrawl, then MarkItDown
     raise SystemExit(f"Cannot tell what '{src}' is. Give a link, a folder, or a .zip file "

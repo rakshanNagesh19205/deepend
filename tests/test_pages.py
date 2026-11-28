@@ -221,6 +221,14 @@ def test_topic_without_firecrawl_says_what_to_do(tmp_path):
 def test_detect_and_hint():
     assert cli._detect("https://docs.langchain.com/oss/python/langchain/overview") == "pages"
     assert cli._detect("https://www.youtube.com/watch?v=abc") == "youtube"
+    assert cli._detect("https://youtu.be/abc") == "youtube"
+    assert cli._detect("https://m.youtube.com/playlist?list=x") == "youtube"
+    assert cli._detect("https://vimeo.com/123") == "youtube"
+    # only the host counts: a video domain in the path, the query, or a longer host name is a plain page
+    assert cli._detect("https://example.com/?next=youtube.com") == "pages"
+    assert cli._detect("https://example.com/youtu.be/abc") == "pages"
+    assert cli._detect("https://notyoutube.com/watch") == "pages"
+    assert cli._detect("https://notvimeo.com/123") == "pages"
     assert cli._hint("https://docs.langchain.com/") == "langchain"
     assert cli._hint("https://docs.example.dev/learn/rag") == "rag"
 

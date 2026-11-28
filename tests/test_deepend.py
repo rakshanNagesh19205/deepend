@@ -1088,7 +1088,7 @@ def test_resume_point_clock_break_and_new_session(tmp_path, monkeypatch):
     assert r["new_session"] and r["session_minutes_used"] == 0 and r["steps_done"] == 2
 
 
-def test_brief_outside_a_course_folder_lists_the_library(tmp_path, capsys):
+def test_brief_outside_a_course_folder_lists_the_library(tmp_path, capsys, monkeypatch):
     from deepend import tools
     c = _library_course(tmp_path)
     (c / "kb").mkdir()
@@ -1098,8 +1098,15 @@ def test_brief_outside_a_course_folder_lists_the_library(tmp_path, capsys):
     anywhere.mkdir()
     cli.main(["--home", str(anywhere), "brief", "--text"])
     out = capsys.readouterr().out
-    assert "not in a course folder" in out and "demo: 0/1 projects; now: p01 One" in out
-    assert "1 concepts due for review" in out
+    # every Claude Code session gets this brief, so outside a course folder it is one short line (idea 4)
+    assert out.strip() == "deepend: 1 course, 1 idea due for review. Only if the learner asks about learning: " \
+                          "/deepend:learn continues 'demo'."
+    monkeypatch.setenv("DEEPEND_PLUGIN", "1")
+    cli.main(["--home", str(anywhere), "brief", "--text"])
+    assert "tutor" not in capsys.readouterr().out
+    cli.main(["--home", str(c), "brief", "--text"])                        # inside the course folder: the full brief
+    full = capsys.readouterr().out
+    assert "demo: 0/1 projects; now: p01 One" in full and "deepend:tutor skill" in full
 
 
 def test_resume_counts_steps_logged_without_a_status_or_minutes(tmp_path, monkeypatch):

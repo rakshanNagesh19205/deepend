@@ -773,17 +773,23 @@ def _brief_course(root: Path, slug: str) -> list[str]:
 
 
 def brief_library() -> str:
-    """The brief for a session that starts outside a course folder: the courses in the library."""
-    from . import library
+    """The brief for a session that starts outside a course folder. This hook runs in every Claude Code session,
+    also sessions that have nothing to do with learning, so it adds one short line and no tutor instructions.
+    The tutor skill starts by itself when the learner asks for a course."""
+    from . import library, tools
     items = [c for c in library.courses() if c["ready"]]
     if not items:
         return ""
-    lines = ["deepend session brief (for the tutor; greet in one line, then offer the next action). "
-             "This session is not in a course folder; the deepend tools find a course by name."]
+    due = 0
     for c in items[:4]:
-        lines += _brief_course(Path(c["folder"]), c["slug"])
-    lines.append(f"- most recent course: {items[0]['slug']}. If the learner says 'continue', resume it.")
-    return "\n".join(lines)
+        try:
+            due += len(tools.kb_due(Path(c["folder"])))
+        except Exception:  # noqa: BLE001  (a broken course must not break every session start)
+            pass
+    courses = f"{len(items)} course{'s' if len(items) != 1 else ''}"
+    review = f", {due} idea{'s' if due != 1 else ''} due for review" if due else ""
+    return (f"deepend: {courses}{review}. Only if the learner asks about learning: /deepend:learn continues "
+            f"'{items[0]['slug']}'.")
 
 
 def cmd_brief(args) -> None:
@@ -794,7 +800,7 @@ def cmd_brief(args) -> None:
     text = brief(root) if is_workspace(root) else brief_library()
     if not text:
         return   # no deepend folder and no courses: add nothing to the session
-    if _plugin_mode():
+    if _plugin_mode() and is_workspace(root):      # only in a course folder: a session there is for learning
         text += "\n- tutor rules: use the deepend:tutor skill in this session."
     if args.text:
         print(text)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.1 (beta)
+
+- **The session brief stays small outside a course folder.** Claude Code runs it in every session. Outside a course folder it is now one line (the number of courses and reviews due) with no instruction to load the tutor rules, so sessions that have nothing to do with learning use fewer tokens. In a course folder the full brief is the same as before.
+
 ## 0.14.0 (beta)
 
 - **`/deepend:feedback`.** A short report on your computer: versions, system, the setup check, and where each course stopped. It holds no course names, course text, or anything from learner.md, and it removes keys, e-mail addresses, and home paths. It becomes a GitHub issue only after you say yes (with the GitHub CLI, or a filled-in issue page).

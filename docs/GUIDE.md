@@ -258,7 +258,7 @@ deepend lesson <course> [module] [--all] [--force] [--no-open]  write and open a
 deepend learner <course>                       the learner model: mastery, pace, time left
 deepend estimate <course> [--json]             cost, your usage now, and pace options
 deepend pace <course> miserly|balanced|fast    set the pace for a course
-deepend brief                                  session brief (Claude Code runs it at session start)
+deepend brief                                  session brief at session start: the full brief in a course folder, one line elsewhere
 deepend statusline [--install]                 progress line (--install: show it in every Claude Code session)
 deepend mcp                                    MCP server (Claude Code starts it)
 ```

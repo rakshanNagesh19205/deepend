@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.9 (beta)
+
+- Help level "show": the worked example covers the current step only, in 2 lines or fewer, with a different input and no numbered list. Then that step is the one action. (Eval with 3 runs: a worked example of the whole build counted as several tasks.)
+- The tutor never says that it could not open a file; it asks for the one thing it needs, as part of the one action.
+
 ## 0.13.8 (beta)
 
 - The first try of a course is its own reply: the tutor gives only the try and waits for the learner's answer, before the reading page. (Eval with 3 runs: 9 of 10 cases passed 3 of 3; this case passed 2 of 3.)

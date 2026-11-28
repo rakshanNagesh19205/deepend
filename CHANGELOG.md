@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.6 (beta)
+
+Fixes from 2 skill reviews of the public copy.
+
+- **Check commands need a yes.** `deepend check` runs a command only when it just tests the build (pytest, `python <file>`, `node <file>`, `npm test`, grep, and similar). A command that uses the network, deletes files, works outside the project folder, or runs inline code waits until the learner sees it and says yes (`--approve`). The yes is kept for that exact command.
+- **Mastery stays.** `/deepend:done` no longer sets a mastered concept back to "learning", and `kb add` never takes mastery away.
+- **One owner for the tutor rules.** The MCP server text now only points to the tutor skill, so citations use the lesson title and time, never a lecture code, in replies, notes, and Notion.
+- **3 new tutor evals:** no lecture codes, a first hint that does not give the fix, and no pasted solution file.
+- The model that prepares a course always runs with no tools, also on an old Claude Code (it asks for an update).
+- The setup lock never takes over a setup that is still running, and waits less than the session hook.
+- Text fixes: manifests, the install shortcut, the README version, the install guide, the guide (mastery, course folders, how to start), the command steps, and the tutor wording for every learner.
+
 ## 0.13.5 (beta)
 
 - Docs pages lose their copy buttons ("Copied", "Copy prompt") and header links ("Navigate to header: ..."). Code blocks stay exactly.

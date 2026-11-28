@@ -11,7 +11,6 @@ __pycache__/
 /.deepend/
 /projects/
 /courses/
-/exports/
 /build/
 /kb/
 /notion/
@@ -30,6 +29,4 @@ __pycache__/
 /.watch.json
 /.usage*.json
 /.usage*.jsonl
-/.browser-profile/
-/.chrome-cdp/
 *.jsonl

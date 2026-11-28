@@ -56,16 +56,28 @@ if [ -z "$PY" ] || [ "$(cat "$RUNTIME/stamp" 2>/dev/null || true)" != "$STAMP_WA
   # One setup at a time: the MCP server, the session hook, and a command can all start together.
   mkdir -p "$STATE"
   LOCK="$STATE/runtime.lock"
-  for _ in $(seq 1 360); do
-    if mkdir "$LOCK" 2>/dev/null; then break; fi
+  GOT=""
+  for _ in $(seq 1 240); do
+    if mkdir "$LOCK" 2>/dev/null; then GOT=1; break; fi
     if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +10 2>/dev/null)" ]; then rm -rf "$LOCK"; continue; fi
+    # the other window finished while we waited: use its result
+    if [ -n "$(venv_python || true)" ] && [ "$(cat "$RUNTIME/stamp" 2>/dev/null || true)" = "$STAMP_WANT" ]; then break; fi
     sleep 1
   done
-  trap 'rm -rf "$LOCK"' EXIT
+  if [ -z "$GOT" ]; then
+    PY="$(venv_python || true)"
+    if [ -z "$PY" ] || [ "$(cat "$RUNTIME/stamp" 2>/dev/null || true)" != "$STAMP_WANT" ]; then
+      # never take over a setup that is still running: it would delete the environment that the other fills
+      say "Python setup is still running in another window. Try again in a minute."
+      exit 75
+    fi
+  fi
+  if [ -n "$GOT" ]; then trap 'rm -rf "$LOCK"' EXIT; fi
   if [ -z "$(venv_python || true)" ] || [ "$(cat "$RUNTIME/stamp" 2>/dev/null || true)" != "$STAMP_WANT" ]; then
     bootstrap
   fi
-  rm -rf "$LOCK"; trap - EXIT
+  if [ -n "$GOT" ]; then rm -rf "$LOCK"; fi
+  trap - EXIT
   PY="$(venv_python)"
 fi
 

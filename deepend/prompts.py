@@ -349,7 +349,7 @@ Start with one line: "ORIGIN: course" or "ORIGIN: invented — not from the inst
 <checks>
 JSON array, one item for each "Done when" check:
 [{{"id": "c1", "what": "same text as the Done when item", "how": "run|inspect|ask|rubric|roleplay",
-   "command": "for run checks only: one shell command, run from the project folder, exit code 0 = pass",
+   "command": "for run checks only: one shell command, run from the project folder, exit code 0 = pass. Use only test programs (pytest, python <file>, node <file>, npm test, grep, test -f). No network, no installs, no deleting, no paths outside the project folder, no inline code (python -c). deepend asks the learner before it runs any other command.",
    "expect": "for run checks only, optional: text that must appear in the output",
    "detail": "run = command or test input to execute; inspect = file and what to look for; ask = evidence to request from the learner; rubric = 3 to 5 pass criteria for a written artifact; roleplay = the counterpart the tutor plays, the situation, and what a pass looks like"}}]
 </checks>

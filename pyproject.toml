@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "deepend"
-version = "0.13.5"
+version = "0.13.6"
 license = { text = "MIT" }
-description = "Turn any course (Udemy, YouTube, caption files) into build-first projects with a Claude Code tutor."
+description = "Learn anything new by building: free docs, tutorials, videos, or your own files become a build-first course with a Claude Code tutor."
 requires-python = ">=3.10"
 dependencies = ["mcp>=1.2"]
 

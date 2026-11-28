@@ -1,7 +1,7 @@
 # Format for Notion pages, review.md, and progress.md
 
 `deepend notion render` produces these layouts. Edit `deepend/tools.py` to change them, not the pages by hand.
-The reader has ADHD. Each page must show, in 5 seconds: what to do next, and how far along the learner is.
+Write for a reader with limited time and attention. Each page must show, in 5 seconds: what to do next, and how far along the learner is.
 Use the same layout every time, so the learner always knows where to look. Follow `style.md` for the wording.
 
 ## Rules for every page
@@ -13,7 +13,7 @@ Use the same layout every time, so the learner always knows where to look. Follo
 5. Maximum 5 visible items in a list. Put the rest in a toggle named "Later (<count>)".
 6. Use the same status icons everywhere: ✅ done · 🔨 in progress · ⏳ not started · 🔁 review · ⏭️ skipped.
 7. Write dates as YYYY-MM-DD. No times.
-8. Links: put the lecture ID and timestamp as the link text, for example [L017 @ 04:12](url).
+8. Links: put the lesson title and the time as the link text, for example [Web search, 3:49](url). Never show a lecture ID.
 9. No paragraphs. No tables wider than 4 columns.
 10. Rewrite the page in place. Do not append a log to the bottom.
 
@@ -45,7 +45,7 @@ Progress bar: 10 characters. Filled blocks = round(10 × done ÷ total).
 > Next: review **<first open concept>** (<minutes> min)
 
 ## Do now
-- [ ] 🔁 **<concept>** — <why, max 8 words> — [L017 @ 04:12](url)
+- [ ] 🔁 **<concept>** — <why, max 8 words> — [<lesson title>, <time>](url)
 (Maximum 5 open items, oldest first.)
 
 ## Later (<count>)

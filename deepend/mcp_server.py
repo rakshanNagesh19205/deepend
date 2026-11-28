@@ -34,10 +34,11 @@ def _refresh() -> None:
         ROOT = home(_START)
 
 
+# Kept short on purpose: this text is in context in every session. The rules (citations, hints, the solution
+# file) live in one place, the deepend:tutor skill, so the two can never disagree.
 server = _Server("deepend", instructions=(
-    "Course knowledge for build-first learning. Use search_course to answer learner questions from the course "
-    "and always cite lecture ID and timestamp. get_project(part='solution') is for the tutor only: never paste it "
-    "to the learner except at hint level H3 or when the learner types 'skip'."))
+    "deepend: build-first courses. Before you answer a learner with these tools, follow the deepend:tutor skill "
+    "(how to cite the course, the hint ladder, and the rule that the solution file is never shown)."))
 
 
 def _course(name: str | None) -> str:
@@ -121,7 +122,8 @@ def course_outline(course: str = "") -> str:
 @server.tool()
 def search_course(query: str, course: str = "", k: int = 6) -> str:
     """Keyword search over corrected transcripts. Empty course = search all courses.
-    Each hit has course, lecture ID, timestamp, and a link. Cite these in answers."""
+    Each hit has the course, the lesson (ID and title), the time, and a link. To the learner, cite the lesson
+    title and the time with the link, never the ID (see the deepend:tutor skill)."""
     slug = _course(course) if course else None
     hits = idx.search(ROOT, query, slug, max(1, min(int(k), 20)))
     return json.dumps(hits, indent=1) if hits else "No hits. Try other keywords, or call course_outline."

@@ -4,7 +4,7 @@
 
 Free sources, free tools, and a tutor at your side in Claude Code.
 
-> **Status: beta (0.13.0).** It works end to end on a Mac. It is not tested on Windows or Linux yet, and no real learner has finished a whole course with it yet. See [Known limits](#known-limits-beta).
+> **Status: beta.** The version is in [CHANGELOG.md](CHANGELOG.md). It works end to end on a Mac. It is not tested on Windows or Linux yet, and no real learner has finished a whole course with it yet. See [Known limits](#known-limits-beta).
 
 Free docs, tutorials, and videos are everywhere. But they come in no order, and most people watch and read for hours before they build anything. deepend turns that around. Say what you want to learn, or give it a link. deepend finds free sources, reads them for you, and plans short modules in a teaching order. Then you start building on day one.
 
@@ -42,7 +42,7 @@ Install deepend from https://github.com/rakshanNagesh19205/deepend. Follow its I
 
 This takes about 5 minutes.
 
-Another way, if you know Claude Code plugins: type `/plugin install deepend --marketplace rakshanNagesh19205/deepend` in Claude Code.
+Another way, if you know Claude Code plugins: in Claude Code, type `/plugin marketplace add rakshanNagesh19205/deepend`, then `/plugin install deepend@deepend`.
 
 ## Start a course
 
@@ -113,6 +113,7 @@ Each phrase also has a command, such as `/deepend:stuck` or `/deepend:quiz`. Typ
 | Free web pages | A docs section or a tutorial, and the lesson pages that it links to, up to 60 pages. |
 | YouTube | One video or a playlist, from its captions. A long video with chapters becomes one lesson for each chapter. |
 | Your own files | A folder or a ZIP: captions, transcripts, Markdown, PDFs, slides (`.pptx`), Word files, or ebooks (`.epub`). |
+
 deepend never gets around a paywall or a sign-in. It reads only what you can open yourself.
 
 ## How much of your Claude plan it uses

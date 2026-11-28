@@ -1,7 +1,7 @@
 {
   "name": "deepend",
   "displayName": "deepend",
-  "version": "0.13.5",
+  "version": "0.13.6",
   "description": "Less watching, less reading: learn a course by building (YouTube or your own course files), with a companion that hints, checks, quizzes, and remembers what you learned.",
   "author": {
     "name": "Rakshan Nagesh",
@@ -14,9 +14,9 @@
     "learning",
     "courses",
     "tutor",
-    "udemy",
-    "coursera",
-    "edx",
+    "free",
+    "docs",
+    "youtube",
     "projects"
   ],
   "commands": "./deepend/template/.claude/commands/deepend/",

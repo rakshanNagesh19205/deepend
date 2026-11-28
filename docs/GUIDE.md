@@ -17,7 +17,7 @@ See [Install](../README.md#install) in the README and [INSTALL.md](../INSTALL.md
 
 **Easiest:** in Claude Code, type `/deepend:add` and paste the course URL. Claude imports the course, shows your current Claude usage and what the course costs, asks you to choose a pace (Miserly is the default), and then prepares it. You do not need any other command. The sections below are for the terminal.
 
-`deepend add` runs ingest and prepare in one command. On the default `pro` profile, deepend uses at most 15 model calls in each run, then stops and saves its place, so most of your Claude limit stays free for your own work. Run the same command again later to continue. See "Usage and profiles".
+`deepend add` runs ingest and prepare in one command. Before it prepares, it shows the cost and asks you to pick a pace (miserly, balanced, or fast). It uses only that share of your Claude limit in each run, then stops and saves its place, so the rest stays free for your own work. Run the same command again later to continue. See "Usage and profiles".
 
 ### A topic (about 5 minutes)
 
@@ -80,17 +80,15 @@ A long single video with chapters becomes one lecture for each chapter. Use `--s
 ### Better transcript correction (optional)
 
 1. Add `--repo <folder>` with the course code repository. deepend adds its names to the glossary.
-2. Add your own terms, one for each line, to `courses/<course>/glossary.txt` in your deepend folder.
+2. Add your own terms, one for each line, to `.deepend/glossary.txt` in the course folder (`deepend where <course>` prints it).
 3. Run `deepend prepare <course> --force --steps digest,plan,specs,index`.
 
-Each fix that Claude is not sure of is marked `[?]`. All fixes are listed in `courses/<course>/corrections.md`.
+Each fix that Claude is not sure of is marked `[?]`. All fixes are listed in `.deepend/corrections.md` in the course folder.
 
 ## Learn (in Claude Code)
 
-1. Open a terminal in your deepend folder.
-2. Run `claude`.
-3. Approve the `deepend` MCP server when Claude Code asks.
-4. Type `/deepend:learn`.
+1. Open Claude Code in any folder.
+2. Type `/deepend:learn`. With more than one course, add its name, for example `/deepend:learn langchain`.
 
 | Command | What it does |
 |---|---|
@@ -149,7 +147,7 @@ Invented projects and the capstone then use your own work. Each course project a
 
 ### Knowledge base and diff mode
 
-`/deepend:done` writes one file for each concept to `kb/`. A concept gets `status: mastered` only when you answered its quiz questions correctly and used no H3 hint or skip for it.
+`/deepend:done` writes one file for each concept to `kb/`. A new concept starts as `learning`. It becomes `mastered` only after a correct answer in a review on a later day (`/deepend:review`). A later project that uses the concept again does not take the mastery away.
 When you add a new course, the plan skips mastered concepts. `/deepend:learn` offers a 3-question test-out for those projects.
 
 ### Firecrawl in the tutor (optional, 1 minute)
@@ -224,10 +222,10 @@ The tutor works without commands. Say "I'm stuck", "quiz me", or "I'm done", and
 
 deepend is never silent while it works. While Claude answers a model call, a heartbeat refreshes the status every 5 seconds, so "no news" always means that something is wrong.
 
-1. **Progress page.** A long job (export, prepare, spec) opens a page on your computer, `http://127.0.0.1:<port>`. It shows the step, a progress bar, the time left, a "last sign of life" light, warnings with what to do, your plan usage, and a list of what happened. It stops by itself 10 minutes after the job ends. `deepend watch` opens it by hand. Set `"progress_page": false` in `config.json` to turn it off.
-2. **Claude tells you.** The plugin runs `deepend events --follow` as a monitor. Each job start, each 25%, each warning, and each result reaches Claude, which tells you in one line in the chat.
-3. **Status line.** A bar at the bottom of Claude Code, for example `deepend · prepare · reading lectures · ▓▓▓░░░░░░░ 6/22 · waiting for Claude: 1 call, longest 1m 20s · 4 min · about 9 min left`.
-5. **Desktop notifications.** One when a job ends, and one when Claude has not answered for 5 minutes. They make no sound. Set `"notify": false` in `config.json` to turn them off.
+- **Progress page.** A long job (export, prepare, spec) opens a page on your computer, `http://127.0.0.1:<port>`. It shows the step, a progress bar, the time left, a "last sign of life" light, warnings with what to do, your plan usage, and a list of what happened. It stops by itself 10 minutes after the job ends. `deepend watch` opens it by hand. Set `"progress_page": false` in `config.json` to turn it off.
+- **Claude tells you.** The plugin runs `deepend events --follow` as a monitor. Each job start, each 25%, each warning, and each result reaches Claude, which tells you in one line in the chat.
+- **Status line.** A bar at the bottom of Claude Code, for example `deepend · prepare · reading lectures · ▓▓▓░░░░░░░ 6/22 · waiting for Claude: 1 call, longest 1m 20s · 4 min · about 9 min left`.
+- **Desktop notifications.** One when a job ends, and one when Claude has not answered for 5 minutes. They make no sound. Set `"notify": false` in `config.json` to turn them off.
 
 If a job ends without a result (for example, the computer went to sleep), every place says so, and the work that finished stays saved. A model call that takes more than 8 minutes stops the run cleanly; the next run continues.
 

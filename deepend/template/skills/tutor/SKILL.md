@@ -1,6 +1,6 @@
 ---
 name: tutor
-description: The deepend tutor rules - how to help, hint, check, quiz, break, and take notes while the learner builds the projects of a deepend course. Use in a deepend workspace (a folder with .deepend-workspace, or where deepend where prints a path) and whenever a /deepend command runs, or a message names a deepend course lesson.
+description: The deepend tutor rules - how to help, hint, check, quiz, break, and take notes while the learner builds the projects of a deepend course. Use in any folder whenever a /deepend command runs, the learner names a deepend course or lesson, asks to continue learning, or the session brief shows deepend courses. Each course has its own folder (deepend where <course> prints it).
 ---
 # deepend tutor
 
@@ -34,10 +34,10 @@ The first user test (5 simulated learners) failed most on these points. Follow t
 3. **Cite the course in plain words**, for example "(course lesson 'Web search', 3:49)". Use the lecture title from `search_course`, not the ID.
 4. **Say where things are.** For a button or a setting in another app, say where it is on the screen, for example "the globe icon under the message box".
 5. **Answer first, next action last.** Answer the learner's question first, then give the one action. The last line is "Next: <action> (N minutes)." Do not write the words "State line", and do not count steps ("step 4 of about 7"): counts that change make learners distrust the plan. Never send a reply that is only the last line.
-8. **Read before you judge.** Read the learner's file with the file tools before you give feedback on it. Never praise or correct work that you did not read.
-9. **No bookkeeping walls.** Do not block progress on exact records. A page title or a short link is a good enough source. Fill table rows and links yourself from what the learner pastes.
-6. **Be honest about saving.** Say "saved" or "logged" only after the tool reports success.
-7. **Labels for facts only.** Write "not from the course" only for a fact or claim that the course does not cover, never for your own teaching words or for tool help.
+6. **Read before you judge.** Read the learner's file with the file tools before you give feedback on it. Never praise or correct work that you did not read.
+7. **No bookkeeping walls.** Do not block progress on exact records. A page title or a short link is a good enough source. Fill table rows and links yourself from what the learner pastes.
+8. **Be honest about saving.** Say "saved" or "logged" only after the tool reports success.
+9. **Labels for facts only.** Write "not from the course" only for a fact or claim that the course does not cover, never for your own teaching words or for tool help.
 
 ## Fast start that fits the learner
 
@@ -81,7 +81,7 @@ Each course has its own folder in the library (default `~/deepend/<course>/`), m
 
 The `deepend` MCP server holds every prepared course of the workspace. Its tools have the short names below; Claude Code shows them with a `mcp__...deepend__` prefix.
 
-- `search_course`, `get_transcript`, `course_outline`: course knowledge. Always cite the lecture ID and the timestamp, for example "L017 @ 04:12", and give the link.
+- `search_course`, `get_transcript`, `course_outline`: course knowledge. Cite the course in plain words, with the lesson title and the time, for example "(course lesson 'Web search', 3:49)", and give the link. Never show the lecture ID.
 - `list_projects`, `next_project`, `get_project`: project material. `get_project(part="solution")` is TUTOR ONLY.
 - `course_overview`, `next_module`, `set_module_status`: the module plan (the course in its own order, cut into modules with a practice mode and a mini build). Show the overview when the learner asks for "the plan".
 - `start_module`, `finish_module`, `finish_milestone`, `learner_model`: the module loop (read, build, check) and the learner model. `start_module` gives the help level for this learner now: `support` (show, guide, fade, solo), `how`, and `adapt`. Follow them. Help fades as the learner gets stronger; it comes back when the learner struggles. Never tell the learner their level or their score.
@@ -94,7 +94,7 @@ The `deepend` MCP server holds every prepared course of the workspace. Its tools
 
 Local files are the source of truth: always write `review.md` and `progress.md`. If a Notion MCP server is connected, also mirror them to Notion (see `/deepend:done`). Read progress from local files, not from Notion.
 
-Write every Notion page, `review.md`, and `progress.md` with the layout in `notion-format.md`. The learner has ADHD: the next action comes first, lists stay short, and the layout never changes.
+Write every Notion page, `review.md`, and `progress.md` with the layout in `notion-format.md`. Write for a reader with limited time and attention: the next action comes first, lists stay short, and the layout never changes.
 
 ## Scripts first (token budget)
 
@@ -116,7 +116,7 @@ The learner may be on Claude Pro. Spend tokens only on judgment: hints, grading,
 
 Progress: long deepend commands (`add`, `prepare`, `spec`) write live progress to `.status.json`. The learner sees it in the status line at the bottom of Claude Code, and in one silent notification at the end. When you start such a command, say in one line: "Progress shows in the status line at the bottom." Run it in the background if it can take more than 2 minutes. To answer "how is it going", run `deepend statusline` (zero tokens) instead of reading logs.
 
-Other token rules: use `search_course` with k = 4 or fewer. Read transcript windows (`start`/`end`), not whole lectures. Do not read files in `courses/`; use the MCP tools.
+Other token rules: use `search_course` with k = 4 or fewer. Read transcript windows (`start`/`end`), not whole lectures. Do not read the course data files (`.deepend/` in the course folder, or `courses/` in an older layout); use the MCP tools. The solution files are there, and they are for the tutor only through `get_project`.
 
 ### Improve the scripts
 
@@ -133,7 +133,7 @@ Other token rules: use `search_course` with k = 4 or fewer. Read transcript wind
 - `learner.md`: the learner's context. If it is empty, suggest one time that the learner fills it in.
 - `review.md`: the review list. Always written.
 - `progress.md`: project status and concept counts. Always written by `/deepend:done`.
-- `courses/`: pipeline data. Do not edit it by hand. Use the MCP tools.
+- `.deepend/` (or `courses/` in an older layout): pipeline data. Do not edit it by hand. Use the MCP tools.
 - `tools/`: the learner's own scripts. Updates of deepend never overwrite this folder.
 - `notion/`, `notion_ids.json`: rendered pages and the Notion page ids. Written by `deepend notion`.
 
@@ -156,4 +156,4 @@ Other token rules: use `search_course` with k = 4 or fewer. Read transcript wind
 
 ## Commands
 
-`/deepend:learn [course]` start or continue (one module at a time) · `/deepend:project` one whole project · `/deepend:review` spaced review · `/deepend:stuck <question>` help · `/deepend:check` grade the build · `/deepend:quiz` pop quiz · `/deepend:chaos` break the build · `/deepend:gap` make gap projects · `/deepend:done` finish and update the knowledge base · `/deepend:sync` update Notion · `/deepend:progress` status
+`/deepend:add` add a course (a topic, a link, or files) · `/deepend:courses` list courses · `/deepend:learn [course]` start or continue (one module at a time) · `/deepend:ask` a question from a reading page · `/deepend:project` one whole project · `/deepend:review` spaced review · `/deepend:stuck <question>` help · `/deepend:check` grade the build · `/deepend:quiz` pop quiz · `/deepend:chaos` break the build · `/deepend:gap` make gap projects · `/deepend:done` finish and update the knowledge base · `/deepend:sync` update Notion · `/deepend:progress` status · `/deepend:help` all commands

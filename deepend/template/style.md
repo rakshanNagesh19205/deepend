@@ -12,7 +12,7 @@ Edit this file to change how every spec, reading chapter, reply, and note is wri
 - Procedures are numbered steps, one action each, starting with an imperative verb.
 - Keep code, commands, file names, IDs, and product names exact.
 
-## Shape (the reader has ADHD)
+## Shape (for a reader with limited time and attention)
 1. Lead with the next action.
 2. Number multi-step tasks. Use the fewest steps that work.
 3. Give time estimates in minutes.

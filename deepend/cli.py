@@ -44,15 +44,12 @@ GITIGNORE = """
 # deepend: course content is for your personal study only. Keep it out of git.
 .deepend/
 courses/
-exports/
 notion/
 lessons/
 .status.json
 .watch.json
 .usage*.json
 .usage*.jsonl
-.chrome-cdp/
-.browser-profile/
 """
 
 
@@ -291,8 +288,6 @@ def _ingest(args, root: Path) -> str:
     from . import sites
     src = args.source
     kind = getattr(args, "kind", None) or _detect(src)
-    if kind in ("udemy-url", "udemy", "web-url", "web") and not sites.available():
-        raise SystemExit(sites.PUBLIC_HELP)
     if False:
         pass
     elif kind == "youtube":
@@ -610,12 +605,19 @@ def cmd_search(args) -> None:
 def cmd_check(args) -> None:
     from . import tools
     root = home(args.home)
-    r = tools.check(root, resolve_course(root, args.course), args.project, timeout=args.timeout)
+    approve = [x.strip() for x in (args.approve or "").split(",") if x.strip()]
+    r = tools.check(root, resolve_course(root, args.course), args.project, timeout=args.timeout, approve=approve)
     for x in r["results"]:
-        mark = {"PASS": "PASS", "FAIL": "FAIL", "TUTOR": "TUTOR"}[x["result"]]
+        mark = x["result"]
         print(f"{mark:5} {x['id']}  {x.get('what', '')}" + (f"  [{x.get('how')}]" if mark == "TUTOR" else ""))
         if x["result"] == "FAIL" and x.get("tail"):
             print("      " + x["tail"].strip().replace("\n", "\n      ")[-800:])
+        if mark == "ASK":
+            print(f"      command: {x['command']}")
+            print(f"      not run: it {'; it '.join(x['why'])}.")
+    if r["ask"]:
+        print(f"Not run yet: {', '.join(r['ask'])}. Show each command to the learner. Run them only after a yes: "
+              f"deepend check {args.course} {args.project} --approve {','.join(r['ask'])}")
     if r["failed"]:
         raise SystemExit(1)
 
@@ -832,7 +834,7 @@ def _find_course_folder(args) -> None:
     from .store import is_workspace, locate
     name = getattr(args, "course", None)
     if not name or getattr(args, "home", None) or os.environ.get("DEEPEND_HOME") or getattr(args, "cmd", "") in (
-            "add", "udemy", "web", "ingest"):
+            ("add", "topic", "ingest") + _sites.COMMANDS):
         return
     root = home()
     if is_workspace(root):
@@ -944,7 +946,7 @@ def main(argv=None) -> None:
 
 
     p = sub.add_parser("ingest", help="ingest only")
-    p.add_argument("kind", choices=["youtube", "folder", "pages"] + (["udemy", "web"] if SITES else []))
+    p.add_argument("kind", choices=["youtube", "folder", "pages"] + list(_sites.COMMANDS if SITES else ()))
     src_args(p)
     p.set_defaults(fn=cmd_ingest)
 
@@ -972,6 +974,7 @@ def main(argv=None) -> None:
     p = sub.add_parser("check", help="run the 'run' checks of a project; prints only what matters")
     p.add_argument("course"); p.add_argument("project")
     p.add_argument("--timeout", type=int, default=120)
+    p.add_argument("--approve", help="check IDs whose commands the learner saw and approved, for example c2,c3")
     p.set_defaults(fn=cmd_check)
 
     p = sub.add_parser("chaos", help="copy a working build for chaos mode; prints the copy path")

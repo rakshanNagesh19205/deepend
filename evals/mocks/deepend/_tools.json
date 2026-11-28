@@ -26,7 +26,7 @@
   },
   {
    "name": "search_course",
-   "description": "Keyword search over corrected transcripts. Empty course = search all courses.\nEach hit has course, lecture ID, timestamp, and a link. Cite these in answers.",
+   "description": "Keyword search over corrected transcripts. Empty course = search all courses.\nEach hit has the course, the lesson (ID and title), the time, and a link. To the learner, cite the lesson\ntitle and the time with the link, never the ID (see the deepend:tutor skill).",
    "inputSchema": {
     "properties": {
      "query": {

@@ -109,8 +109,7 @@ class ClaudeCLI(Backend):
         ["--tools", "", "--no-session-persistence", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
          "--disable-slash-commands", "--setting-sources", "project"],
         ["--tools", "", "--no-session-persistence"],
-        [],
-    ]
+    ]   # no rung without --tools "": course text must never reach a model that can use tools
     _flag_index = 0
     _effort_ok = True
 
@@ -148,6 +147,9 @@ class ClaudeCLI(Backend):
             msg = (res.stderr or "")[-1500:] + (res.stdout or "")[-500:]
             if looks_like_limit(msg):
                 raise UsageLimit(msg.strip()[:300])
+            if "unknown option" in msg and "--tools" in msg:
+                raise LLMError("This Claude Code is too old for deepend (it has no --tools option). "
+                               "Update Claude Code, then try again.")
             raise LLMError(f"claude CLI failed ({res.returncode}): {msg}")
         try:
             data = json.loads(res.stdout)

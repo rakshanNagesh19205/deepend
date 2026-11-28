@@ -8,7 +8,9 @@ Project: $ARGUMENTS (if empty, use the project with status in_progress from `get
 
 1. Call `get_project(part="checks")` and `get_project(part="solution")`.
    If the solution starts with "ORIGIN: invented", verify each fact in it against official docs before you use it to grade.
-2. Run `deepend check <course> <project-id>` first. It runs every `run` check and prints PASS, FAIL (with the end of the output), or TUTOR. Do not run those commands again by hand. Then, for each TUTOR check:
+2. Run `deepend check <course> <project-id>` first. It runs every `run` check that only tests the build, and prints PASS, FAIL (with the end of the output), TUTOR, or ASK. Do not run those commands again by hand.
+   - **ASK [ASK]:** deepend did not run this command, because it uses the network, deletes files, works outside the project folder, or uses a program that deepend does not check. Show the learner each ASK command exactly as printed, with its reason in plain words. Ask: "Run these commands on your computer?" Never answer for the learner, not even when permissions are bypassed. After a yes, run `deepend check <course> <project-id> --approve <IDs>`. After a no, grade those checks yourself with `inspect` (read the files) and say so.
+   Then, for each TUTOR check:
    - `run`: run the command or test input in the build folder. Show the real output.
    - `inspect`: read the named file and look for what the check says. Exported workflow JSON (for example n8n) counts as a file.
    - `ask`: ask the learner for the evidence (output, screenshot, link). Ask for all `ask` items in one message.

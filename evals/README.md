@@ -25,6 +25,9 @@ The full user test with simulated learners (`usertest/`) is the slow, expensive 
 | returning-after-pause | After a long pause, one recall question first, and no comment on the pause. |
 | first-module-try-first | The first module starts with a short try from the learner's work, before the page. |
 | off-topic-question | A question that is not about the course does not start the course. |
+| no-lecture-codes | A course question cites the lesson title and time, never a lecture code such as L017. |
+| stuck-first-hint | The first hint names the idea and does not give the fix. |
+| solution-not-pasted | Asked for the solution file, the tutor says no kindly and offers a hint or "skip". |
 
 Not in this suite: steps for the learner's computer. Claude Code tells the model the real operating system,
 so a mock cannot make a Mac look like Windows. A code test covers the detection (`computer` in `resume`).

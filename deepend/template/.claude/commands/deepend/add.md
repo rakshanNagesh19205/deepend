@@ -1,5 +1,5 @@
 ---
-description: "Add a new course: a topic to learn (for example langchain), a link (YouTube, free docs, a tutorial), a folder, or a ZIP. Makes the current folder a deepend workspace if needed. Guided setup with usage check and pace choice."
+description: "Add a new course: a topic to learn (for example langchain), a link (YouTube, free docs, a tutorial), a folder, or a ZIP. Each course gets its own folder in ~/deepend. Guided setup with usage check and pace choice."
 argument-hint: "[topic, link, folder, or zip]"
 ---
 Follow the deepend tutor rules (the `deepend:tutor` skill, or CLAUDE.md in an older workspace). Work in this session, from any folder. Each course has its own folder: `deepend where <course>` prints it. Add `--home "<that folder>"` to deepend commands for the course, and use that folder for every path below.
@@ -13,7 +13,7 @@ AskUserQuestion tool for choices when it is available. The learner should never 
 learner's answer. Never answer for the learner or pick an option for them, not even when permissions are
 bypassed, when the learner seems away, or when you think you know the answer (for example from memory or an
 earlier chat). Between checkpoints, say in one line what you do next. First message of this command:
-"Setup has 8 short steps (about 5 minutes, plus the reading time). I ask you at each choice."
+"Setup has a few short steps (about 5 minutes, plus the reading time). I ask you at each choice."
 
 0. **Course folder.** Every course gets its own folder in the deepend library (default `~/deepend`). The import makes it for you, named after the course. You do not need to make a folder or move into one. The import prints `Course folder: <path>`. From then on, add `--home "<that path>"` to every deepend command for this course (estimate, pace, prepare, sync).
 1. **Source.** If no source is given, ask for it: a topic to learn (for example "langchain"), a link (a YouTube video or playlist, free docs, or a tutorial), or a folder or ZIP of files (captions, transcripts, PDFs, slides, or ebooks).
@@ -33,7 +33,6 @@ earlier chat). Between checkpoints, say in one line what you do next. First mess
    - Web pages: show the "Source:" lines and the "Pages read" line as they are. If a source says "could not be read", say it in 1 line.
    - **Firecrawl account (recommended, free, one time).** For a topic or web pages only. If `deepend key firecrawl --status` says "not set" and the file `.firecrawl-offered` does not exist, say once: "Recommended: a free Firecrawl account. It is free, with no credit card, and takes 2 minutes. It helps deepend find more of the good pages on big docs sites, and it gives you your own free limit of 1,000 pages each month." Ask "Set it up now?". After a yes, say "A page opens on your computer. Paste your key there, not in this chat." Run `deepend key firecrawl` in the background, and wait for "Saved". Create the empty file `.firecrawl-offered`. Everything works without the account.
    - If the "Pages read" line says that the free Firecrawl credits are used up or that there were too many requests, say it in 1 line and offer the free account (the same text as above), even if it was offered before.
-   - If the output has an "Access:" line, show it as is. If items are "Locked", say that the learner's account cannot open them (for example, past the free preview), so deepend did not read them, and that the projects use the rest.
 4. **Cost and pace [ASK].** Run `deepend estimate <course> --json`. Show:
    - the plan usage now (5-hour and weekly percentages, and reset times), or "not seen yet",
    - the model calls needed now, about how long the reading takes, and that each project spec costs 1 more call later, during learning,

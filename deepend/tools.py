@@ -59,9 +59,13 @@ def bar(done: int, total: int, width: int = 10) -> str:
 
 # ---------------------------------------------------------------- check
 
-def check(root: Path, slug: str, pid: str, timeout: int = 120) -> dict:
-    """Run every 'run' check that has a command. Print only what matters: failures and open checks."""
-    checks = read_json(course_dir(root, slug) / "projects" / pid / "checks.json", [])
+def check(root: Path, slug: str, pid: str, timeout: int = 120, approve: list[str] | None = None) -> dict:
+    """Run every 'run' check that has a command. Print only what matters: failures and open checks.
+    A command that checkcmd.review() does not call safe runs only after the learner said yes to that exact text
+    (`approve` holds the check IDs that the learner approved in this call)."""
+    from . import checkcmd
+    pdir = course_dir(root, slug) / "projects" / pid
+    checks = read_json(pdir / "checks.json", [])
     bdir = build_dir(root, slug, pid)
     if not bdir.exists():
         raise SystemExit(f"No build folder: {bdir}. Run /learn first.")
@@ -70,6 +74,12 @@ def check(root: Path, slug: str, pid: str, timeout: int = 120) -> dict:
         cmd = c.get("command")
         if c.get("how") != "run" or not cmd:
             results.append({"id": c.get("id"), "what": c.get("what"), "result": "TUTOR", "how": c.get("how")})
+            continue
+        why = checkcmd.review(cmd)
+        if why and c.get("id") in (approve or []):
+            checkcmd.approve(pdir, cmd)
+        if why and not checkcmd.approved(pdir, cmd):
+            results.append({"id": c.get("id"), "what": c.get("what"), "result": "ASK", "command": cmd, "why": why})
             continue
         try:
             r = subprocess.run(cmd, shell=True, cwd=bdir, capture_output=True, text=True, timeout=timeout)
@@ -83,7 +93,8 @@ def check(root: Path, slug: str, pid: str, timeout: int = 120) -> dict:
     fails = [r for r in results if r["result"] == "FAIL"]
     _log(root, slug, pid, "check:script", f"{sum(r['result'] == 'PASS' for r in results)} pass, {len(fails)} fail")
     return {"project": pid, "results": results, "failed": [r["id"] for r in fails],
-            "tutor_checks": [r["id"] for r in results if r["result"] == "TUTOR"]}
+            "tutor_checks": [r["id"] for r in results if r["result"] == "TUTOR"],
+            "ask": [r["id"] for r in results if r["result"] == "ASK"]}
 
 
 # ---------------------------------------------------------------- chaos
@@ -181,6 +192,8 @@ def kb_add(root: Path, concept: str, course: str = "", project: str = "", failur
         text = _add_bullet(text, SECTIONS["source"], source)
     if quiz_score:
         text = _set_front(text, "quiz_score", quiz_score)
+    if status == "learning" and _front(text, "status") == "mastered":
+        status = None          # kb add never takes mastery away; only a wrong review answer can (kb_result)
     if status in ("mastered", "learning"):
         from .store import today as _today
         text = _set_front(text, "status", status)

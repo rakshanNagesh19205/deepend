@@ -34,7 +34,7 @@ deepend needs Python 3.10 or later. The plugin makes its own Python environment 
 
 ## Step 3. Browser
 
-This version reads YouTube and caption files. It needs no browser. Go to Step 4.
+This version reads free web pages, YouTube captions, and your own files. It needs no browser. Go to Step 4.
 ## Step 4. Install the plugin
 
 1. Add the marketplace: `claude plugin marketplace add rakshanNagesh19205/deepend`
@@ -91,7 +91,7 @@ Tell the user, in this order:
 |---|---|
 | Update deepend | `claude plugin update deepend@deepend` (the next start sets up Python for the new version) |
 | Remove deepend | `claude plugin uninstall deepend@deepend` |
-| Remove the Python environmenttoo | Ask first, then delete `~/.deepend`. Course folders are not touched. |
+| Remove the Python environment too | Ask first, then delete `~/.deepend`. Course folders are not touched. |
 
 ## Troubleshooting
 
@@ -103,5 +103,4 @@ Tell the user, in this order:
 | `No module named 'deepend'` | Delete `~/.deepend/runtime`, then run the doctor command again. |
 | Every command shows twice | An older copy exists. Do Step 6 for that folder. |
 | Windows: `bash` not found | Install Git for Windows, then start a new terminal. |
-| A course site shows a security check | Solve it yourself in the browser window that deepend opened. It is a normal browser. |
 | A step stops with "usage limit" | That is the pace guard. Run the same command after the reset time that it prints. |

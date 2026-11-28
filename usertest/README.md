@@ -8,7 +8,7 @@ It uses [LangWatch Scenario](https://github.com/langwatch/scenario) to run the c
 
 1. Install the harness once (about 3 minutes). The first line uses the Python of your deepend plugin, which is 3.10 or later:
    ```bash
-   cd ~/Desktop/Deepend/deepend
+   cd <the deepend plugin folder>
    ~/.deepend/runtime/venv/bin/python -m venv ~/.deepend-usertest/venv
    ~/.deepend-usertest/venv/bin/pip install -q -e ".[usertest]"
    DEEPEND_STATE=~/.deepend-usertest bash bin/deepend status

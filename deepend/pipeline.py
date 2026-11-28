@@ -400,8 +400,6 @@ def time_link(course: dict, lec: dict, seconds: float) -> str:
     t = int((lec.get("offset") or 0) + (seconds or 0))
     if course.get("time_links") == "youtube":
         return f"{url}{'&' if '?' in url else '?'}t={t}s"
-    if course.get("time_links") == "udemy":
-        return f"{url}?start={t}"
     return url
 
 

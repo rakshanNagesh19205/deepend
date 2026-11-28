@@ -24,5 +24,5 @@
   "page": "",
   "command": "deepend lesson n8n-ai-builder m01"
  },
- "first_try": "Before the page: one try of 3 minutes or fewer, from the learner's own work, on the idea of this module. In this reply, give only that one try, and wait for the learner's answer: no reading page, no explanation, and no build yet. After the answer, give one line of feedback, then hand over the page."
+ "first_try": "Before the page: one guess of 3 minutes or fewer about the idea of this module (what this module builds and how it works), applied to the learner's own tools or data from learner_context. Not a general question about their job, and no definitions. In this reply, give only that one try, and wait for the learner's answer: no reading page, no explanation, and no build yet. After the answer, give one line of feedback, then hand over the page."
 }

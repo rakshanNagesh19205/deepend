@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.12 (beta)
+
+- The first try of a course is a guess about the module's idea, applied to the learner's own tools or data, not a general question about their job.
+
 ## 0.13.11 (beta)
 
 - The worked example uses a different node, file, or value, never the learner's own step.

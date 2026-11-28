@@ -208,8 +208,9 @@ def start(root: Path, slug: str, module_id: str | None = None, stage: str = "rea
         out["installed"] = installed(m["setup"])
     elif mdl["modules_done"] == 0 and stage == "read" and m["id"] != "m00":
         # the first module of the course: one short try before the page (a pretest helps the reading)
-        out["first_try"] = ("Before the page: one try of 3 minutes or fewer, from the learner's own work, on the "
-                            "idea of this module. In this reply, give only that one try, and wait for the learner's "
+        out["first_try"] = ("Before the page: one guess of 3 minutes or fewer about the idea of this module (what "
+                            "this module builds and how it works), applied to the learner's own tools or data from "
+                            "learner_context. Not a general question about their job, and no definitions. In this reply, give only that one try, and wait for the learner's "
                             "answer: no reading page, no explanation, and no build yet. After the answer, give one "
                             "line of feedback, then hand over the page.")
     if course_start:   # the tool hands over the overview, so the tutor cannot skip it

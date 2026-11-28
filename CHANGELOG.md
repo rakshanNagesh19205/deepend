@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.7 (beta)
+
+Fixes from the first eval run with 10 cases (8 passed).
+
+- An error that the project teaches (its cause or fix is in the project) gets the hint ladder, not a direct answer, even when it looks like a setup error. A setup error is an install, account, version, path, or key problem.
+- `/deepend:stuck` replies stay at 150 words or fewer (a hint: about 60), and the next action takes 2 minutes or less.
+- The recall question after a pause is exactly one question.
+- H1 is one or two short sentences in both the skill and `/deepend:stuck`.
+
 ## 0.13.6 (beta)
 
 Fixes from 2 skill reviews of the public copy.

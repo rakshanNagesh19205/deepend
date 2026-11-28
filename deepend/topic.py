@@ -37,6 +37,7 @@ COPY_HOSTS = ("readthedocs.io", "mintlify.app", "gitbook.io", "netlify.app", "ve
               "pages.dev", "readthedocs-hosted.com")
 SIGNIN_WORDS = re.compile(r"\b(enroll(?: now| for free)?|sign up to (?:start|access|continue)|log ?in to (?:start|access|"
                           r"continue|view)|create (?:a|an|your) (?:free )?account to)\b", re.I)
+_WORDS: list[str] = []    # the topic words of the current find(), for _blocked()
 CHECK = 8          # sources to check before the list is shown (1 credit each, saved for the build)
 LISTS = 3          # list pages to follow, one level deep
 
@@ -57,6 +58,9 @@ def _blocked(url: str) -> str:
         return "reference"
     if h.startswith("academy."):
         return "signin"
+    if h == "github.com" and re.fullmatch(r"/[^/]+/[^/]+/?", path) and \
+            any(re.fullmatch(rf"{w}(\.\w+)?", seg) for seg in path.strip("/").lower().split("/") for w in _WORDS):
+        return "code"                             # the project's own source code, not lessons
     if path in ("", "/") and len(h.split(".")) <= 2 and not pages.is_video(url):
         return "home"                             # a product home page, not a lesson
     return ""
@@ -101,16 +105,17 @@ def find(topic: str, client: firecrawl.Client | None = None, reader: pages.Reade
     client = client or firecrawl.Client()
     reader = reader or pages.Reader(client=client)
     words = [w for w in re.findall(r"[a-z0-9]+", topic.lower()) if len(w) > 2] or [topic.lower()]
+    _WORDS[:] = words
     cands: dict[str, dict] = {}
     left_out = {"paid": set(), "other": set(), "reference": set(), "signin": set(), "home": set(),
-                "copy": set()}
+                "copy": set(), "code": set()}
     note = ""
 
     def add(url: str, title: str, how: str) -> None:
         url = pages.norm(url)
         why = _blocked(url)
         if why:
-            left_out[why].add(pages.host(url))
+            left_out[why].add(url.split("://", 1)[-1].rstrip("/") if why == "code" else pages.host(url))
             return
         c = cands.setdefault(url, {"url": url, "title": title or "", "host": pages.host(url),
                                    "kind": _kind_of(url, title), "hits": 0, "mentions": 0})
@@ -167,8 +172,8 @@ def find(topic: str, client: firecrawl.Client | None = None, reader: pages.Reade
             links = pages.lesson_links(page, c["url"])
             if c["kind"] == "docs" and len(links) < 20:     # the side menu: the site map lists it (0 credits)
                 known = set(links)
-                links += [u for u in pages.sitemap_links(c["url"], pages.prefix_of(c["url"]), reader.fetch)
-                          if u not in known]
+                links += pages.focus([u for u in pages.sitemap_links(c["url"], pages.prefix_of(c["url"]), reader.fetch)
+                                      if u not in known], c["url"], words + pages.site_words(c["url"]))
             c["pages"] = 1 + len(links) if (kind == "outline" or len(links) >= pages.OUTLINE_MIN) else 1
             if kind == "lesson" and pages.words(page.get("markdown", "")) < pages.LESSON_MIN_WORDS:
                 continue
@@ -203,7 +208,8 @@ def report(result: dict) -> list[str]:
         lines.append("  None found.")
     lo = result.get("left_out") or {}
     why = {"paid": "paid", "signin": "needs a sign-in", "reference": "API reference, not lessons",
-           "copy": "a copy of the official docs, often old", "home": "a home page, not lessons"}
+           "copy": "a copy of the official docs, often old", "home": "a home page, not lessons",
+           "code": "the project's source code, not lessons"}
     for k, label in why.items():
         if lo.get(k):
             lines.append(f"Left out ({label}): {', '.join(lo[k][:5])}" + (" ..." if len(lo[k]) > 5 else ""))

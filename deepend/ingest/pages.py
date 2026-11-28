@@ -214,7 +214,7 @@ class Reader:
                 self.note = {"credits": "Firecrawl: the free credits for this month are used up.",
                              "rate": "Firecrawl: too many requests for now (the free limit is per network).",
                              "key": "Firecrawl did not accept the key. Run: deepend key firecrawl",
-                             "down": "Firecrawl did not answer."}.get(e.reason, str(e))
+                             "down": "Firecrawl did not answer 2 times in a row."}.get(e.reason, str(e))
         if page and words(clean_markdown(page["markdown"])) < 20 and not page.get("links"):
             page = None
         if page is None:
@@ -239,6 +239,36 @@ class Reader:
         return line + (f"\n{self.note} The rest used MarkItDown." if self.note else "")
 
 
+TEACH = re.compile(r"(quick-?start|get(ting)?-started|overview|intro|tutorials?|learn|concepts?|guides?|how-?to|"
+                   r"basics|first-steps|walkthrough)", re.I)
+OTHER_LANGS = re.compile(r"/(javascript|js|typescript|ts|java|go|golang|rust|csharp|dotnet|ruby|php|kotlin)(/|$)", re.I)
+
+
+def focus(urls: list[str], start: str, words: list[str] | None = None, limit: int = MAX_PAGES) -> list[str]:
+    """A big site (many more pages than the limit): keep the part that matters, teaching pages first.
+    1. Pages with a topic word in the path (docs.langchain.com: /oss/python/langchain/...).
+    2. One programming language: the one in the start path, else Python when the site also has Python.
+    3. Teaching pages (quickstart, tutorials, concepts, guides) first; the rest keep the site's order."""
+    if len(urls) <= 2 * limit:
+        return urls
+    words = [w.lower() for w in (words or []) if len(w) > 2]
+    paths = {u: urllib.parse.urlsplit(u).path.lower() for u in urls}
+    keep = [u for u in urls if any(f"/{w}" in paths[u] for w in words)]
+    if len(keep) >= OUTLINE_MIN:
+        urls = keep
+    start_path = urllib.parse.urlsplit(start).path.lower()
+    lang = OTHER_LANGS.search(start_path)
+    if lang:
+        same = [u for u in urls if f"/{lang.group(1)}/" in paths[u] + "/"]
+    elif any("/python/" in paths[u] + "/" for u in urls):
+        same = [u for u in urls if not OTHER_LANGS.search(paths[u])]
+    else:
+        same = urls
+    if len(same) >= OUTLINE_MIN:
+        urls = same
+    return [u for u in urls if TEACH.search(paths[u])] + [u for u in urls if not TEACH.search(paths[u])]
+
+
 def sitemap_links(start: str, prefix: str, fetch=None) -> list[str]:
     """The site's sitemap.xml, filtered to the start path. 0 credits."""
     fetch = fetch or _get
@@ -261,8 +291,14 @@ def sitemap_links(start: str, prefix: str, fetch=None) -> list[str]:
     return lesson_links(page, start, prefix)
 
 
+def site_words(url: str) -> list[str]:
+    """docs.langchain.com -> ["langchain"]: the site's own name, for focus()."""
+    parts = host(url).split(".")
+    return [parts[-2]] if len(parts) >= 2 else []
+
+
 def read_source(reader: Reader, start: str, max_pages: int, prefix: str | None = None,
-                seen: set | None = None) -> dict:
+                seen: set | None = None, focus_words: list[str] | None = None) -> dict:
     """One source (a start link) as one chapter. Returns {"title", "kind", "lectures", "skipped"}."""
     seen = seen if seen is not None else set()
     first = reader.page(start)
@@ -279,6 +315,7 @@ def read_source(reader: Reader, start: str, max_pages: int, prefix: str | None =
     if max_pages > 1 and len(urls) - 1 < min(max_pages, 20):
         known = {norm(u) for u in urls}
         more = [u for u in sitemap_links(start, prefix or prefix_of(start), reader.fetch) if norm(u) not in known]
+        more = focus(more, start, (focus_words or []) + site_words(start), max_pages)
         if kind == "outline" or len(more) >= OUTLINE_MIN:
             out["kind"] = "outline"
             urls += more
@@ -316,7 +353,8 @@ def budgets(n: int, total: int) -> list[int]:
 
 
 def ingest(sources: list[str], title: str | None = None, max_pages: int = MAX_PAGES, prefix: str | None = None,
-           reader: Reader | None = None, video=None, labels: dict | None = None) -> dict:
+           reader: Reader | None = None, video=None, labels: dict | None = None,
+           focus_words: list[str] | None = None) -> dict:
     """One or more links into one course: one chapter for each source. `video(url)` reads a video source
     (YouTube and others) and returns a course dict; its chapters are added."""
     reader = reader or Reader()
@@ -338,7 +376,7 @@ def ingest(sources: list[str], title: str | None = None, max_pages: int = MAX_PA
             course["sources"].append({"url": url, "title": labels.get(url) or vc.get("title", url),
                                       "kind": "video", "lessons": n})
             continue
-        src = read_source(reader, url, share, prefix if len(sources) == 1 else None, seen)
+        src = read_source(reader, url, share, prefix if len(sources) == 1 else None, seen, focus_words)
         course["sources"].append({"url": url, "title": labels.get(url) or src["title"], "kind": src["kind"],
                                   "lessons": len(src["lectures"]), "left_out": src["skipped"]})
         if src["kind"] == "list":

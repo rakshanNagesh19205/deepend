@@ -326,7 +326,8 @@ def _read_pages(args, src: str, kind: str) -> dict:
         urls, title = [src] + list(getattr(args, "also", None) or []), args.title
     video = lambda u: ing_youtube.ingest(u, lang=args.lang, split_chapters=args.split_chapters)  # noqa: E731
     course = ing_pages.ingest(urls, title=title, max_pages=int(getattr(args, "max_pages", 0) or ing_pages.MAX_PAGES),
-                              prefix=getattr(args, "link_prefix", None), video=video, labels=labels)
+                              prefix=getattr(args, "link_prefix", None), video=video, labels=labels,
+                              focus_words=re.findall(r"[a-z0-9]+", src.lower()) if kind == "topic" else None)
     if kind == "topic":
         course["topic"] = src
     return course

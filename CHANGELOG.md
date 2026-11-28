@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.2 (beta)
+
+- Big docs sites: deepend keeps the pages with the topic in the path, one programming language (Python when the site has it), and puts quickstart, tutorial, and concept pages first.
+- One page that Firecrawl cannot read no longer switches Firecrawl off. It switches off after 2 failures in a row.
+- Topic mode leaves out the project's own source code repository.
+
 ## 0.13.1 (beta)
 
 - Topic mode puts the project's own docs first. It leaves out copies of the docs on other hosts (often old), API reference sites, product home pages, and free courses that need a sign-in, and says why for each.

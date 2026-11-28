@@ -298,3 +298,40 @@ def test_sitemap_adds_the_pages_of_the_side_menu(tmp_path):
     course = pages.ingest([start], reader=r)
     titles = [l["title"] for ch in course["chapters"] for l in ch["lectures"]]
     assert titles == ["Intro", "A"] + [f"S{i}" for i in range(6)]       # page order first, then the site map
+
+
+def test_focus_narrows_a_big_site_to_the_topic_and_one_language():
+    base = "https://docs.langchain.com"
+    urls = ([f"{base}/langsmith/p{i}" for i in range(200)] + [f"{base}/oss/javascript/langchain/p{i}" for i in range(60)]
+            + [f"{base}/oss/python/langchain/p{i}" for i in range(60)] + [f"{base}/oss/python/langchain/quickstart"])
+    out = pages.focus(urls, base + "/", ["langchain"])
+    assert out[0].endswith("/python/langchain/quickstart") and len(out) == 61
+    assert all("/python/langchain/" in u for u in out)
+    js = pages.focus(urls, base + "/oss/javascript/langchain/overview", ["langchain"])
+    assert all("/javascript/" in u for u in js)
+    assert pages.focus(urls[:50], base + "/") == urls[:50]                # small sites stay as they are
+
+
+def test_one_failed_page_does_not_switch_firecrawl_off(tmp_path):
+    calls = []
+
+    def post(url, body, headers, timeout=90):
+        calls.append(body.get("url"))
+        if body.get("url", "").endswith("part-2"):
+            return 500, {"error": "timeout"}
+        return FakeFirecrawl(SITE)(url, body, headers)
+    c = firecrawl.Client(post=post, key="")
+    assert c.scrape(DOCS + "part-2") is None and not c.stopped
+    assert c.scrape(DOCS + "part-3")["title"].startswith("Part 3")
+    c2 = firecrawl.Client(post=lambda *a, **k: (0, {"error": "no network"}), key="")
+    assert c2.scrape(DOCS) is None
+    with pytest.raises(firecrawl.Stop):
+        c2.scrape(DOCS)
+    assert c2.stopped == "down"
+
+
+def test_topic_leaves_out_the_project_source_code():
+    topic._WORDS[:] = ["langchain"]
+    assert topic._blocked("https://github.com/langchain-ai/langchain") == "code"
+    assert topic._blocked("https://github.com/someone/langchain-tutorials") == ""
+    assert topic._blocked("https://github.com/langchain-ai/langchain/tree/master/docs") == ""

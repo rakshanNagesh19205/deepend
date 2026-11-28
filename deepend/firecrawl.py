@@ -19,6 +19,10 @@ from . import keys
 CLOUD = "https://api.firecrawl.dev"
 
 
+class PageFailed(Exception):
+    """Firecrawl could not read this one page. The next page can still work."""
+
+
 class Stop(Exception):
     """Firecrawl cannot be used for the rest of this run. `reason`: credits, rate, key, or down."""
 
@@ -49,6 +53,7 @@ class Client:
         self.post = post or _post
         self.credits = 0          # what this run used on the cloud service (estimate from the published costs)
         self.stopped: str = ""    # the Stop reason, once Firecrawl is off for this run
+        self.fails = 0            # failures in a row: 2 in a row switch Firecrawl off for this run
 
     @property
     def mode(self) -> str:
@@ -63,18 +68,27 @@ class Client:
         if self.key:
             headers["Authorization"] = f"Bearer {self.key}"
         status, data = self.post(self.base + path, body, headers)
+        detail = str(data.get("error") or data.get("message") or "")[:200]
         reason = {402: "credits", 429: "rate", 401: "key", 403: "key"}.get(status)
-        if status == 0 or status >= 500:
-            reason = "down"
         if reason:
             self.stopped = reason
-            raise Stop(reason, str(data.get("error") or data.get("message") or "")[:200])
+            raise Stop(reason, detail)
+        if status == 0 or status >= 500 or status == 408:
+            self.fails += 1
+            if self.fails >= 2:
+                self.stopped = "down"
+                raise Stop("down", detail)
+            raise PageFailed(detail)
+        self.fails = 0
         return data
 
     def scrape(self, url: str) -> dict | None:
         """One page as Markdown, with its title and links. None if Firecrawl could not read this page."""
-        data = self._call("/v2/scrape", {"url": url, "formats": ["markdown", "links"],
-                                         "onlyMainContent": True, "timeout": 60000})
+        try:
+            data = self._call("/v2/scrape", {"url": url, "formats": ["markdown", "links"],
+                                             "onlyMainContent": True, "timeout": 60000})
+        except PageFailed:
+            return None
         self.credits += 1
         d = data.get("data") or {}
         if not data.get("success", bool(d)) or not d.get("markdown"):
@@ -88,7 +102,10 @@ class Client:
                 "reader": "firecrawl"}
 
     def search(self, query: str, limit: int = 10) -> list[dict]:
-        data = self._call("/v2/search", {"query": query, "limit": limit})
+        try:
+            data = self._call("/v2/search", {"query": query, "limit": limit})
+        except PageFailed:
+            data = self._call("/v2/search", {"query": query, "limit": limit})     # one more try
         d = data.get("data")
         rows = d.get("web") if isinstance(d, dict) else d
         rows = [r for r in rows or [] if isinstance(r, dict) and r.get("url")]

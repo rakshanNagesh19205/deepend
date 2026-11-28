@@ -239,8 +239,20 @@ class Reader:
         return line + (f"\n{self.note} The rest used MarkItDown." if self.note else "")
 
 
-TEACH = re.compile(r"(quick-?start|get(ting)?-started|overview|intro|tutorials?|learn|concepts?|guides?|how-?to|"
-                   r"basics|first-steps|walkthrough)", re.I)
+# Teaching pages, best first: a quickstart before an overview before a tutorial, and so on.
+TEACH = [re.compile(p, re.I) for p in (r"quick-?start|get(ting)?-started|first-steps|install", r"overview|intro",
+                                       r"tutorials?|walkthrough|learn|basics", r"concepts?|guides?|how-?to")]
+
+
+def _teach_rank(path: str) -> int:
+    last = path.rstrip("/").rsplit("/", 1)[-1]
+    for i, rx in enumerate(TEACH):
+        if rx.search(last):
+            return i
+    for i, rx in enumerate(TEACH):
+        if rx.search(path):
+            return len(TEACH) + i
+    return 2 * len(TEACH)
 OTHER_LANGS = re.compile(r"/(javascript|js|typescript|ts|java|go|golang|rust|csharp|dotnet|ruby|php|kotlin)(/|$)", re.I)
 
 
@@ -254,7 +266,7 @@ def focus(urls: list[str], start: str, words: list[str] | None = None, limit: in
         return urls
     words = [w.lower() for w in (words or []) if len(w) > 2]
     paths = {u: urllib.parse.urlsplit(u).path.lower() for u in urls}
-    keep = [u for u in urls if any(f"/{w}" in paths[u] for w in words)]
+    keep = [u for u in urls if any(w in paths[u].split("/") for w in words)]
     if len(keep) >= OUTLINE_MIN:
         urls = keep
     start_path = urllib.parse.urlsplit(start).path.lower()
@@ -267,7 +279,11 @@ def focus(urls: list[str], start: str, words: list[str] | None = None, limit: in
         same = urls
     if len(same) >= OUTLINE_MIN:
         urls = same
-    return [u for u in urls if TEACH.search(paths[u])] + [u for u in urls if not TEACH.search(paths[u])]
+    # Main pages first (fewer path parts), teaching pages first among them; the site's order breaks ties.
+    order = {u: i for i, u in enumerate(urls)}
+    depth = {u: paths[u].strip("/").count("/") for u in urls}
+    top = min(depth.values()) if depth else 0
+    return sorted(urls, key=lambda u: (min(depth[u] - top, 2), _teach_rank(paths[u]), order[u]))
 
 
 def sitemap_links(start: str, prefix: str, fetch=None) -> list[str]:

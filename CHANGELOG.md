@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.4 (beta)
+
+- Big docs sites: main pages come before deep sub-pages, and a quickstart comes before an overview, a tutorial, and a guide.
+- The topic must be a whole part of the page path (`/langchain/`), so `/langsmith/langchain-runnable` is left out.
+
 ## 0.13.3 (beta)
 
 - A site's home page as the start: deepend reads the site map and keeps the topic's pages, in one language, with teaching pages first. The home page itself is not a lesson. (Found in a real test: docs.langchain.com led to LangSmith product pages.)

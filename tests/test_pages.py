@@ -364,3 +364,13 @@ def test_a_video_series_gets_the_same_share_as_a_web_source(tmp_path):
     course = pages.ingest([DOCS, "https://www.youtube.com/playlist?list=PL1"], max_pages=10,
                           reader=reader(FakeFirecrawl(SITE), tmp_path), video=lambda u: vids)
     assert course["sources"][1]["lessons"] == 5 and len(course["chapters"][1]["lectures"]) == 5
+
+
+def test_focus_puts_main_teaching_pages_first():
+    b = "https://docs.langchain.com/oss/python/langchain/"
+    urls = [b + "frontend/generative-ui-overview", b + "frontend/integrations/overview", b + "agents", b + "overview",
+            b + "quickstart", "https://docs.langchain.com/langsmith/langchain-runnable", b + "middleware/overview"]
+    out = pages.focus(urls, "https://docs.langchain.com/", ["langchain"], force=True)
+    assert out[:3] == [b + "quickstart", b + "overview", b + "agents"]
+    assert "https://docs.langchain.com/langsmith/langchain-runnable" not in out
+    assert out.index(b + "middleware/overview") < out.index(b + "frontend/integrations/overview")

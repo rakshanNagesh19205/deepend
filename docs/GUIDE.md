@@ -241,6 +241,7 @@ deepend where                                  print the deepend workspace for t
 deepend add <link | folder | zip> [--also L] [--max-pages N]   ingest + prepare (any source)
 deepend topic "<topic>" [--pick 1,3]           find free sources for a topic, then build from the picks
 deepend key firecrawl [--status | --remove]    save a free Firecrawl key in a local page (never in the chat)
+deepend feedback [--note "..."] [--send FILE]  a short report for a GitHub issue; sent only with --send
 deepend ingest <kind> <source>                 ingest only (deepend ingest --help lists the kinds)
 deepend prepare [course] [--force] [--steps digest,plan,specs,index] [--repo DIR]
 deepend status [course]                        progress

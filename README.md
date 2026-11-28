@@ -147,7 +147,7 @@ You never paste a key into the chat. For Firecrawl, a small page opens on your c
 - **Topic mode and web pages are new.** deepend reads pages with the free Firecrawl service. When its free limit is used up, deepend reads the rest with MarkItDown, and a few pages that build their text with JavaScript can come back empty.
 - **The time estimates are first guesses.** Tell the tutor when a module takes much more or much less time.
 
-Tell us what breaks: open an issue on GitHub.
+Tell us what breaks: type `/deepend:feedback` in Claude Code. It shows you a short report first (no course text), and sends it as a GitHub issue only after you say yes.
 
 ## Your course content stays private
 

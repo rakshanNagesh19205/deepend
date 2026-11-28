@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0 (beta)
+
+- **`/deepend:feedback`.** A short report on your computer: versions, system, the setup check, and where each course stopped. It holds no course names, course text, or anything from learner.md, and it removes keys, e-mail addresses, and home paths. It becomes a GitHub issue only after you say yes (with the GitHub CLI, or a filled-in issue page).
+- `deepend doctor` and the report show the real version (it was stuck at 0.8.1).
+
 ## 0.13.12 (beta)
 
 - The first try of a course is a guess about the module's idea, applied to the learner's own tools or data, not a general question about their job.

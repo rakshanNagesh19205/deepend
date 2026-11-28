@@ -802,6 +802,22 @@ def cmd_brief(args) -> None:
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
 
 
+def cmd_feedback(args) -> None:
+    from . import feedback
+    if args.send:
+        print(feedback.send(Path(args.send).expanduser(), open_browser=not args.no_browser))
+        return
+    text = feedback.build(home(args.home), note=args.note or "")
+    path = feedback.save(text)
+    print(text)
+    print(f"\nSaved on this computer: {redact_home(path)}. Nothing was sent.")
+    print(f"To send it as a public GitHub issue (only after the learner says yes): deepend feedback --send {redact_home(path)}")
+
+
+def redact_home(p) -> str:
+    return str(p).replace(str(Path.home()), "~")
+
+
 def cmd_doctor(args) -> None:
     from .doctor import report
     text, code = report(home(args.home))
@@ -935,6 +951,13 @@ def main(argv=None) -> None:
     p.add_argument("--no-prepare", action="store_true")
     prep_args(p)
     p.set_defaults(fn=cmd_topic)
+
+    p = sub.add_parser("feedback", help="a short report for a GitHub issue: versions, system, doctor, where you "
+                                        "stopped; no course text. Sent only with --send")
+    p.add_argument("--note", help="what happened, in the learner's words")
+    p.add_argument("--send", metavar="REPORT", help="send this saved report as a GitHub issue")
+    p.add_argument("--no-browser", action="store_true", help="with --send: print the issue address only")
+    p.set_defaults(fn=cmd_feedback)
 
     p = sub.add_parser("key", help="save a key for a free service (Firecrawl) on this computer, in a local page")
     p.add_argument("service", choices=["firecrawl"])

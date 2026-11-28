@@ -574,6 +574,8 @@ def test_plugin_and_marketplace_manifests_point_at_real_files():
     assert man["name"] == "deepend" == mkt["plugins"][0]["name"] and mkt["plugins"][0]["source"] == "./"
     version = re.search(r'^version = "([^"]+)"', (REPO / "pyproject.toml").read_text(), re.M).group(1)
     assert man["version"] == version          # a regex, not tomllib: the package supports Python 3.10
+    from deepend import __version__
+    assert __version__ == version             # doctor and feedback show the real version
     assert len(list((REPO / man["commands"]).glob("*.md"))) >= 10
     assert (REPO / man["skills"][0] / "tutor" / "SKILL.md").exists()
     hooks = json.loads((REPO / "hooks" / "hooks.json").read_text())["hooks"]

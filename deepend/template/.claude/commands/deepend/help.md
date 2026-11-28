@@ -9,6 +9,7 @@ Show this list exactly, then one line with the best next step (use `deepend brie
 | Command | What it does |
 |---|---|
 | `/deepend:add` | Add a course: a topic to learn (deepend finds free sources), a link, or your own files. It gets its own folder. Guided setup: import, cost and pace, then preparation. |
+| `/deepend:feedback` | Report a problem or an idea. Builds a short report on your computer (no course text), and opens a GitHub issue only after you say yes. |
 | `/deepend:courses` | List all your courses and pick one to continue here. |
 | `/deepend:learn` | Start or continue. One module at a time: read a short lesson, build, check. |
 | `/deepend:project` | Work on one whole project without the module plan. |
